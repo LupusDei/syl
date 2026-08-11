@@ -71,20 +71,22 @@ const SHE_SAID = "Noted — Ada, Theo, Mira, Quill, and the canoe.";
  */
 const EXTRACTED = JSON.stringify({
   facts: [
-    { kind: "person", label: "Justin Martin", body: "The Commander.", saidIn: 1 },
-    { kind: "person", label: "Ada — his wife", body: "His wife Ada.", saidIn: 1 },
+    { kind: "person", label: "Justin Martin", body: "The Commander.", saidIn: 1, about: null, why: "He said so in this exchange." },
+    { kind: "person", label: "Ada — his wife", body: "His wife Ada.", saidIn: 1, about: null, why: "He said so in this exchange." },
     // The duplicate, as it actually happened: a second mention of one person,
     // extracted under a different label. Both are `person`, neither carries a
     // `subject_id`, and nothing has ever noticed they are the same woman.
-    { kind: "person", label: "Ada", body: "Ada wants an apartment back home.", saidIn: 1 },
-    { kind: "person", label: "Theo — his son", body: "His son Theo.", saidIn: 1 },
-    { kind: "person", label: "Mira — his daughter", body: "His daughter Mira.", saidIn: 1 },
-    { kind: "goal", label: "Build the canoe", body: "His primary goal, urgent.", saidIn: 1 },
+    { kind: "person", label: "Ada", body: "Ada wants an apartment back home.", saidIn: 1, about: null, why: "He said so in this exchange." },
+    { kind: "person", label: "Theo — his son", body: "His son Theo.", saidIn: 1, about: null, why: "He said so in this exchange." },
+    { kind: "person", label: "Mira — his daughter", body: "His daughter Mira.", saidIn: 1, about: null, why: "He said so in this exchange." },
+    { kind: "goal", label: "Build the canoe", body: "His primary goal, urgent.", saidIn: 1, about: null, why: "He said so in this exchange." },
     {
       kind: "fact",
       label: "Head of engineering at Quill",
       body: "He is head of engineering at Quill.",
       saidIn: 1,
+      about: 1,
+      why: "He said so in this exchange.",
     },
   ],
   instructionsFound: [],
