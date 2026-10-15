@@ -88,6 +88,9 @@ enum SchemaRegistry {
         "CreateGoalRequest": handler(CreateGoalRequest.self),
         // Memory — the constellation the phone draws
         "MemoryConstellation": handler(MemoryConstellation.self),
+
+        "Sending": handler(Sending.self),
+        "SendingPage": handler(SendingPage.self),
         // Devices
         "Device": handler(Device.self),
         "DevicePage": handler(DevicePage.self),
