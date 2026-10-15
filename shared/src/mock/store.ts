@@ -520,6 +520,9 @@ export class MockStore {
       renderName: String(body["renderName"] ?? "latest"),
       video: null,
       reason: null,
+      // Untitled, as the real service answers: the title is written by a
+      // background pass after the sending exists, never as part of sending.
+      title: null,
       createdAt: at,
       updatedAt: at,
     };
@@ -821,7 +824,8 @@ export function page<T>(items: readonly T[]): Page<T> {
  * renders that column wrong and never finds out.
  */
 /**
- * Three sendings, one per state.
+ * Three sendings, one per state — two titled and the newest one not yet,
+ * because untitled is how every sending starts.
  *
  * Hand-written rather than captured, because the live route cannot produce a
  * `ready` one without ffmpeg and a real render — and the shape a client has to
@@ -857,6 +861,7 @@ export function seedSendings(): Sending[] {
         hasThumbnail: true,
       },
       reason: null,
+      title: "Light through the window",
       createdAt: at(0),
       updatedAt: at(120_000),
     },
@@ -869,6 +874,9 @@ export function seedSendings(): Sending[] {
       renderName: "syl-20260811t101500z-mid",
       video: null,
       reason: null,
+      // The newest, and not named yet — the state every sending starts in,
+      // and one a client must render without waiting.
+      title: null,
       createdAt: at(4_500_000),
       updatedAt: at(4_500_000),
     },
@@ -883,6 +891,7 @@ export function seedSendings(): Sending[] {
       // A sentence, never a code — and the words above still stand, which is
       // the whole point of this row being in the seed at all.
       reason: "The render finished but the compressed copy came out over the size ceiling, so it has no video.",
+      title: "Ada asked about you",
       createdAt: at(-52_200_000),
       updatedAt: at(-52_000_000),
     },

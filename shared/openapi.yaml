@@ -2197,7 +2197,7 @@ components:
     Sending:
       type: object
       required:
-        [id, words, because, messageId, state, renderName, video, reason, createdAt, updatedAt]
+        [id, words, because, messageId, state, renderName, video, reason, title, createdAt, updatedAt]
       description: |
         Something she wanted to say, in her own face.
 
@@ -2221,7 +2221,7 @@ components:
         gave him is not the system's to take back.
 
         The only writes the triggers permit are filling in what was not known
-        yet: `video`, `state`, `reason`, `updatedAt`.
+        yet: `video`, `state`, `reason`, `title`, `updatedAt`.
 
         ## The full-quality render is the record
 
@@ -2276,6 +2276,27 @@ components:
           description: |
             Why there is no video, when there is none. A sentence, never a
             code. Null unless `state` is `failed`.
+        title:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 40
+          description: |
+            A very short name for the sending — two to six words, at most forty
+            characters (*"How airplanes fly"*, *"Theo's black widow"*) — for a
+            grid tile that has room for a date and a label and not for
+            `words`, which is a paragraph.
+
+            **Null is a valid state, forever.** The title is written AFTER the
+            sending exists, by a background pass (`0038_sending_titles.sql`),
+            so a new sending arrives untitled and gains one shortly after; a
+            sending from before titles existed is named over the first hours
+            after deploy; and one whose name never came out clean may stay
+            null. A client shows the date alone and does not wait.
+
+            Written once. Like `renderName` and `video`, null may become a
+            value and a value never changes again — so a client that has seen a
+            title can keep it. It reaches a synced phone the ordinary way: the
+            write is an update to the sending, and lands on `GET /sync` as one.
         createdAt: { $ref: "#/components/schemas/Instant" }
         updatedAt: { $ref: "#/components/schemas/Instant" }
 

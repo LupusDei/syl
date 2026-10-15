@@ -367,6 +367,47 @@ describe("GET /sendings", () => {
   });
 });
 
+describe("a sending's title", () => {
+  // The grid tile's label (`0038`). Required-and-nullable on the wire, like
+  // `renderName`: present on every sending, null until the titling pass has
+  // named it — and a client must be able to tell "untitled" from "a server
+  // that does not know the field" by the key being there at all.
+  it("should be on every sending, and null until it has been named", async () => {
+    await boot({ compressOk: true });
+    const created = (await (await api("/sendings", { method: "POST", body: ASK })).json()) as Envelope<Sending>;
+    expect(created.data).toHaveProperty("title", null);
+
+    const listed = (await (await api("/sendings")).json()) as Envelope<{ items: Sending[] }>;
+    expect(listed.data?.items[0]).toHaveProperty("title", null);
+  });
+
+  it("should carry the title once it has been named, on the list and on the one", async () => {
+    await boot({ compressOk: true });
+    const created = (await (await api("/sendings", { method: "POST", body: ASK })).json()) as Envelope<Sending>;
+    const id = created.data?.id ?? "";
+    deps.sendings.setTitle(id, "Light through the window");
+
+    const one = (await (await api(`/sendings/${id}`)).json()) as Envelope<Sending>;
+    const listed = (await (await api("/sendings")).json()) as Envelope<{ items: Sending[] }>;
+
+    expect(one.data?.title).toBe("Light through the window");
+    expect(listed.data?.items.find((s) => s.id === id)?.title).toBe("Light through the window");
+  });
+
+  it("should reach a phone that synced the sending before it had one", async () => {
+    await boot({ compressOk: true });
+    const created = (await (await api("/sendings", { method: "POST", body: ASK })).json()) as Envelope<Sending>;
+    await deps.composer.drain();
+    deps.sendings.setTitle(created.data?.id ?? "", "Light through the window");
+
+    const body = (await (await api("/sync?types=sending")).json()) as Envelope<{
+      changes: { id: string; resource: Sending | null }[];
+    }>;
+    const mine = body.data?.changes.filter((c) => c.id === created.data?.id) ?? [];
+    expect(mine.at(-1)?.resource?.title).toBe("Light through the window");
+  });
+});
+
 describe("GET /sendings/{sendingId}", () => {
   it("should answer the sending", async () => {
     await boot({ compressOk: true });

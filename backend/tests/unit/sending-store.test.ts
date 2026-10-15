@@ -364,6 +364,150 @@ describe("SendingStore", () => {
     });
   });
 
+  describe("titles", () => {
+    /** A sending with nothing but the minimum, `now` stepped so order is real. */
+    function made(text = "Hello."): string {
+      now += 1_000;
+      return sendings.create({ words: text, because: "Testing.", messageId: words(text) }).id;
+    }
+
+    it("should start with no title, because a title is written after the sending exists", () => {
+      const sending = sendings.create({ words: "Hello.", because: "Testing.", messageId: words() });
+      expect(sending.title).toBeNull();
+      expect(sendings.get(sending.id)).toHaveProperty("title", null);
+    });
+
+    it("should fill in a title once, and carry it on every read", () => {
+      const id = made();
+      now += 60_000;
+
+      const titled = sendings.setTitle(id, "How airplanes fly");
+
+      expect(titled.title).toBe("How airplanes fly");
+      expect(sendings.get(id)?.title).toBe("How airplanes fly");
+      expect(sendings.list().items.find((s) => s.id === id)?.title).toBe("How airplanes fly");
+      // The row's own newest instant, so a client comparing `updatedAt` sees it moved.
+      expect(titled.updatedAt).toBe(new Date(now).toISOString());
+    });
+
+    it("should store the cleaned title, not the model's wrapping", () => {
+      const id = made();
+      expect(sendings.setTitle(id, '"Lungs and breathing."').title).toBe("Lungs and breathing");
+    });
+
+    it("should refuse a title that is not one, and leave the row untitled", () => {
+      const id = made();
+      expect(() => sendings.setTitle(id, "x".repeat(80))).toThrow(SendingStoreError);
+      expect(sendings.get(id)?.title).toBeNull();
+    });
+
+    it("should refuse to title a sending twice, so a later pass cannot rename a tile", () => {
+      const id = made();
+      sendings.setTitle(id, "How airplanes fly");
+
+      expect(() => sendings.setTitle(id, "Something else")).toThrow(
+        expect.objectContaining({ kind: "already_titled" }) as Error,
+      );
+      expect(sendings.get(id)?.title).toBe("How airplanes fly");
+    });
+
+    it("should refuse to title a sending that does not exist", () => {
+      expect(() => sendings.setTitle("syl:sending:00000000-0000-7000-8000-0000000000ff", "A title")).toThrow(
+        expect.objectContaining({ kind: "unknown_sending" }) as Error,
+      );
+    });
+
+    it("should list the untitled newest first, bounded, and never a titled one", () => {
+      const first = made("first");
+      const second = made("second");
+      const third = made("third");
+      sendings.setTitle(second, "The middle one");
+
+      expect(sendings.untitled(10).map((s) => s.id)).toEqual([third, first]);
+      expect(sendings.untitled(1).map((s) => s.id)).toEqual([third]);
+    });
+
+    it("should leave the words, the reason and the video alone when it titles", () => {
+      const id = made();
+      sendings.attachVideo(id, video());
+      const before = sendings.get(id);
+
+      const after = sendings.setTitle(id, "A title");
+
+      expect(after.words).toBe(before?.words);
+      expect(after.because).toBe(before?.because);
+      expect(after.state).toBe("ready");
+      expect(after.video?.id).toBe(before?.video?.id);
+    });
+
+    it("should put the title on the sync feed, so a phone that already has the sending learns it", () => {
+      const id = made();
+      const count = (): number =>
+        (
+          database.handle
+            .prepare("SELECT count(*) AS n FROM sync_log WHERE type = 'sending' AND id = ?")
+            .get(id) as unknown as { n: number }
+        ).n;
+      const before = count();
+
+      sendings.setTitle(id, "A title");
+
+      expect(count()).toBe(before + 1);
+    });
+  });
+
+  describe("a title, against the schema itself", () => {
+    // Asserted with raw SQL, for the reason the rest of this file is: a guard
+    // in TypeScript is a thing the next caller routes around without noticing.
+    function made(): string {
+      return sendings.create({ words: "Hello.", because: "Testing.", messageId: words() }).id;
+    }
+
+    it("should allow NULL to become a title — that is filling in, not rewriting", () => {
+      const id = made();
+      expect(() =>
+        database.handle.prepare("UPDATE sendings SET title = ? WHERE id = ?").run("How airplanes fly", id),
+      ).not.toThrow();
+    });
+
+    it("should refuse a title being rewritten once it is set", () => {
+      const id = made();
+      database.handle.prepare("UPDATE sendings SET title = ? WHERE id = ?").run("How airplanes fly", id);
+
+      expect(() =>
+        database.handle.prepare("UPDATE sendings SET title = ? WHERE id = ?").run("Something else", id),
+      ).toThrow(/never rewritten/i);
+      expect(sendings.get(id)?.title).toBe("How airplanes fly");
+    });
+
+    it("should refuse a title being taken away once it is set", () => {
+      const id = made();
+      database.handle.prepare("UPDATE sendings SET title = ? WHERE id = ?").run("How airplanes fly", id);
+
+      expect(() => database.handle.prepare("UPDATE sendings SET title = NULL WHERE id = ?").run(id)).toThrow(
+        /never rewritten/i,
+      );
+    });
+
+    it("should still refuse rewriting the words, now the trigger has been recreated", () => {
+      const id = made();
+      expect(() =>
+        database.handle.prepare("UPDATE sendings SET words = 'other' WHERE id = ?").run(id),
+      ).toThrow(/never rewritten/i);
+    });
+
+    it("should refuse an empty title, and one far past any tile", () => {
+      const id = made();
+      expect(() => database.handle.prepare("UPDATE sendings SET title = '  ' WHERE id = ?").run(id)).toThrow(
+        /CHECK/i,
+      );
+      expect(() =>
+        database.handle.prepare("UPDATE sendings SET title = ? WHERE id = ?").run("x".repeat(101), id),
+      ).toThrow(/CHECK/i);
+      expect(sendings.get(id)?.title).toBeNull();
+    });
+  });
+
   describe("the sync feed", () => {
     it("should log a sending when it is created", () => {
       const sending = sendings.create({ words: "Hello.", because: "Testing.", messageId: words() });

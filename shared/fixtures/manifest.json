@@ -218,6 +218,18 @@
       "summary": "History, newest first, mid-pagination."
     },
     {
+      "file": "http/sendings.page.json",
+      "schema": "SendingPage",
+      "envelope": "ok",
+      "summary": "\"From Syl\", newest first. The newest has its video and NO TITLE yet — `title` is written by a background pass after the sending exists, so null is the state every sending starts in and must render without waiting. The older one is named, and its `updatedAt` is later than its video because the title arrived afterwards."
+    },
+    {
+      "file": "http/sending.failed.json",
+      "schema": "Sending",
+      "envelope": "ok",
+      "summary": "A sending with no video and a reason — the words still stand — and a `title`, which is independent of the video: a failed render is still a thing she said, and still gets a name on its tile."
+    },
+    {
       "file": "http/reminder.commitment.json",
       "schema": "Reminder",
       "envelope": "ok",

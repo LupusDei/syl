@@ -486,3 +486,34 @@ describe("isLogLevel", () => {
     expect(isLogLevel("toString")).toBe(false);
   });
 });
+
+/**
+ * Sendings carry a `title` — required-and-nullable, like `renderName` — and the
+ * mock must show a client both halves, because untitled is how every real
+ * sending starts and a client that only ever saw titles would wait for one.
+ */
+describe("sendings and their titles", () => {
+  it("should seed sendings that conform, with both a titled and an untitled one", () => {
+    for (const sending of store.sendings) {
+      expect(validate(registry, "Sending", sending)).toEqual([]);
+    }
+    const titles = store.sendings.map((sending) => sending.title);
+    expect(titles.some((title) => typeof title === "string")).toBe(true);
+    expect(titles).toContain(null);
+  });
+
+  it("should compose a sending untitled, as the real service does", () => {
+    const created = store.createSending({ words: "Hello.", because: "Testing.", renderName: "latest" });
+    expect(created.title).toBeNull();
+    expect(validate(registry, "Sending", created)).toEqual([]);
+  });
+
+  it("should hold the contract to the tile's limit, so a client may rely on it", () => {
+    const [seed] = store.sendings;
+    expect(seed).toBeDefined();
+    expect(validate(registry, "Sending", { ...seed, title: "x".repeat(41) })).not.toEqual([]);
+    expect(validate(registry, "Sending", { ...seed, title: "" })).not.toEqual([]);
+    const { title: _title, ...missing } = seed ?? {};
+    expect(validate(registry, "Sending", missing)).not.toEqual([]);
+  });
+});
