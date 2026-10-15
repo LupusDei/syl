@@ -43,6 +43,7 @@ import {
   UNATTENDED_RUN_DEPTH,
 } from "./jobs/unattended-contributor.js";
 import { createDeliveryRuntime, describeRuntime, type DeliveryRuntime } from "./jobs/runtime.js";
+import { SendingTitler } from "./jobs/sending-title-job.js";
 import { AdjutantClient } from "./agents/adjutant-client.js";
 import { AgentAnswers } from "./agents/answers.js";
 import { RepliesSeen } from "./agents/replies-seen.js";
@@ -1124,6 +1125,13 @@ export interface Bootstrapped {
    * reach for no reason.
    */
   readonly adjutant: AdjutantClient | undefined;
+  /**
+   * The pass that names sendings for the "From Syl" grid
+   * (`jobs/sending-title-job.ts`). Built here, because the composer has to be
+   * able to nudge it; STARTED by `startSyl`, so a test that only bootstraps
+   * never spawns a titling turn — an unstarted titler ignores every nudge.
+   */
+  readonly titler: SendingTitler;
 }
 
 /** Open the store and build the services the app needs. */
@@ -2040,6 +2048,27 @@ export function bootstrap(config: SylConfig, options: BootstrapOptions = {}): Bo
   // directory: the compressed copy is derived and regenerable, the render is
   // the record, and writing one next to the other invites a cleanup job that
   // cannot tell them apart.
+  // Names each sending for its grid tile, after the fact. A READER turn, for
+  // extraction's reasons and on extraction's overrides: the input is her words,
+  // which quote whatever she read, and the output is data until `cleanTitle`
+  // says otherwise. Never on the path of sending — see the module header.
+  const titler = new SendingTitler({
+    sendings,
+    turnOptions: {
+      ...(options.turn?.model === undefined ? {} : { model: options.turn.model }),
+      ...(options.turn?.claudeBin === undefined ? {} : { claudeBin: options.turn.claudeBin }),
+    },
+    clock,
+    ...(log === undefined
+      ? {}
+      : {
+          log: (line: string, detail?: unknown) => {
+            if (detail === undefined) log.info("sendings", { message: line });
+            else log.error("sendings", { message: line, error: String(detail) });
+          },
+        }),
+  });
+
   const composer = new SendingService({
     sendings,
     // Her words go out through the same object the socket subscribes to, so a
@@ -2049,6 +2078,11 @@ export function bootstrap(config: SylConfig, options: BootstrapOptions = {}): Bo
     outbox,
     renders,
     workDir: join(config.attachmentDir, "sendings"),
+    // A new sending is named on the next pass rather than the next interval.
+    // A nudge only arms a timer; it cannot delay or fail the sending.
+    onComposed: () => {
+      titler.nudge();
+    },
   });
   // A sending the last process was mid-video on. The promise chasing the clip
   // lived in that process's memory, so without this the row says `pending`
@@ -2088,6 +2122,7 @@ export function bootstrap(config: SylConfig, options: BootstrapOptions = {}): Bo
     // this and from nothing else. See `Bootstrapped.hands` and `syl-009.9`.
     hands: commanderHands,
     adjutant,
+    titler,
     deps: {
       keys,
       messages,
@@ -2401,10 +2436,8 @@ export async function startSyl(
   config: SylConfig,
   options: StartSylOptions = {},
 ): Promise<RunningSyl> {
-  const { database, deps: bootstrapped, agent, agentKey, hands, warmLanes, laneSizes } = bootstrap(
-    config,
-    options,
-  );
+  const { database, deps: bootstrapped, agent, agentKey, hands, warmLanes, laneSizes, titler } =
+    bootstrap(config, options);
   const delivery = options.delivery ?? {};
   const clock = delivery.clock ?? options.clock ?? systemClock;
 
@@ -2601,6 +2634,12 @@ export async function startSyl(
   });
   await runtime.runner.start();
 
+  // Naming sendings for the grid: a minute from now, then every ten minutes,
+  // and sooner after each new one. Beside the runner rather than in it — the
+  // job catalogue is closed in the database, and `jobs/sending-title-job.ts`
+  // says why that is the right trade for a label rather than a promise.
+  titler.start();
+
   // HER FACE'S OWN LIFECYCLE, WHICH NOTHING HAD EVER STARTED. `createFaceRuntime`
   // has exposed `start()`/`stop()` since `syl-chzl.3`, and no call site called
   // either — so in the live service the idle reaper never ran and the guard
@@ -2682,6 +2721,9 @@ export async function startSyl(
       // The loop first. A tick that begins while the socket is closing has
       // nothing to gain and a database underneath it that may be going away.
       await runtime.stop();
+      // The titler next, for the same reason: a pass mid-turn finishes that
+      // turn and writes nothing more, before the database goes away.
+      await titler.stop();
       // Then her face: stop the reaper and LEAVE EVERY ROOM. A shutdown that
       // leaves a participant of ours in a live LiveKit room is the idle leak
       // wearing its last hat — nothing on this machine is holding it any more,

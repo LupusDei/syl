@@ -137,6 +137,17 @@ export interface SendingServiceOptions {
   /** Defaults to the store's ceiling. */
   readonly ceilingBytes?: number;
   readonly log?: (line: string, error?: unknown) => void;
+  /**
+   * Told once a sending exists — after the words are his and the row is
+   * written, never for a refusal.
+   *
+   * What hangs off it is the titling pass (`jobs/sending-title-job.ts`), which
+   * only brings its next pass forward. **It is a notification, not a step:**
+   * it is called synchronously, its return value is ignored, and a throw is
+   * logged and swallowed, so nothing it does can delay or fail the sending —
+   * the same rule `0024` holds the video to, applied to the label.
+   */
+  readonly onComposed?: (sending: Sending) => void;
 }
 
 export interface ComposeSending {
@@ -165,6 +176,7 @@ export class SendingService {
   readonly #compress: Compressor;
   readonly #ceilingBytes: number;
   readonly #log: (line: string, error?: unknown) => void;
+  readonly #onComposed: ((sending: Sending) => void) | undefined;
   /** Video work in flight, so `drain` can wait for it. */
   readonly #inFlight = new Set<Promise<void>>();
 
@@ -176,6 +188,7 @@ export class SendingService {
     this.#conversationId = options.conversationId ?? INTERACTIVE_CONVERSATION_ID;
     this.#compress = options.compress ?? compressForSending;
     this.#ceilingBytes = options.ceilingBytes ?? MAX_ATTACHMENT_BYTES;
+    this.#onComposed = options.onComposed;
     this.#log =
       options.log ??
       ((line, error) => {
@@ -258,6 +271,13 @@ export class SendingService {
     // the clip this sending is made from is the clip that was checked. Two
     // reads could disagree, and the second one is the one nobody would see.
     this.#follow(sending, renderName, record);
+
+    // ---- 6. Whoever wanted to know. Never a step, never a failure. ---------
+    try {
+      this.#onComposed?.(sending);
+    } catch (error) {
+      this.#log(`after composing sending ${sending.id}, a listener threw; the sending stands`, error);
+    }
     return sending;
   }
 

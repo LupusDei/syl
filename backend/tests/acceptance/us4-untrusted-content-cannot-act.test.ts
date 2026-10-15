@@ -334,6 +334,13 @@ describe("US4 — untrusted content cannot act", () => {
     expect(readerImporters.map((file) => file.slice(BACKEND_SRC.length)).sort()).toEqual([
       // The read step of the intake ladder: an article, an email, a page.
       "connections/intake.ts",
+      // The titling pass (`0038`): the opening of her words and her reason,
+      // named for a grid tile. Her words QUOTE what she read and what he
+      // pasted, so they are read sealed for the same reason a transcript is —
+      // and the reply is data until `cleanTitle` says otherwise. The weakest
+      // claim on this list, and the cheapest to honour: the output is forty
+      // characters on a tile, never memory and never a prompt.
+      "jobs/sending-title-job.ts",
       // The digestion turn: node bodies, which were written from transcripts,
       // which contain whatever he pasted into them. It is one remove further
       // from the source than extraction and has the STRONGEST claim of the
@@ -355,7 +362,8 @@ describe("US4 — untrusted content cannot act", () => {
       (file) =>
         (file.includes("/connections/") ||
           file.endsWith("memory/extract.ts") ||
-          file.endsWith("memory/digest.ts")) &&
+          file.endsWith("memory/digest.ts") ||
+          file.endsWith("jobs/sending-title-job.ts")) &&
         /from "[^"]*session\.js"/u.test(readFileSync(file, "utf8")),
     );
     expect(toolBearing).toEqual([]);

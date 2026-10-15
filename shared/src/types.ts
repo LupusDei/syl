@@ -315,7 +315,7 @@ export type SendingState = "pending" | "ready" | "failed";
  * gave him is not the system's to take back.
  *
  * The only writes the triggers permit are filling in what was not known
- * yet: `video`, `state`, `reason`, `updatedAt`.
+ * yet: `video`, `state`, `reason`, `title`, `updatedAt`.
  *
  * ## The full-quality render is the record
  *
@@ -334,6 +334,7 @@ export type Sending = {
   readonly renderName: string | null;
   readonly video: Attachment | null;
   readonly reason: string | null;
+  readonly title: string | null;
   readonly createdAt: Instant;
   readonly updatedAt: Instant;
 };

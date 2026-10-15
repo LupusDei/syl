@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import type { Message } from "@syl/shared";
+import type { Message, Sending } from "@syl/shared";
 
 import { SylAgent, memorySessionStore } from "../../src/harness/agent.js";
 import type { RenderRecord } from "../../src/render/render-service.js";
@@ -251,6 +251,56 @@ describe("SendingService", () => {
       const deliveries = outbox.list().items;
       expect(deliveries).toHaveLength(1);
       expect(deliveries[0]?.idempotencyKey).toContain(sending.id);
+    });
+  });
+
+  describe("after it is composed", () => {
+    // The seam the titling pass hangs off (`jobs/sending-title-job.ts`). It is
+    // told a sending exists; it is never on the path of making one.
+    function withHook(onComposed: (sending: Sending) => void): SendingService {
+      return new SendingService({
+        sendings,
+        chat,
+        attachments,
+        outbox,
+        renders,
+        workDir,
+        compress: (options) => compress(options),
+        log: () => undefined,
+        onComposed,
+      });
+    }
+
+    it("should say a sending was made, once, with the sending itself", async () => {
+      compress = compressorWriting(mp4());
+      const seen: Sending[] = [];
+      service = withHook((sending) => seen.push(sending));
+
+      const sending = await service.compose({ words: "Hi.", because: "b", renderName: "latest" });
+
+      expect(seen.map((s) => s.id)).toEqual([sending.id]);
+      expect(seen[0]?.title).toBeNull();
+    });
+
+    it("should still deliver the sending when whatever it told throws", async () => {
+      compress = compressorWriting(mp4());
+      service = withHook(() => {
+        throw new Error("the titler fell over");
+      });
+
+      const sending = await service.compose({ words: "Hi.", because: "b", renderName: "latest" });
+
+      expect(sendings.get(sending.id)).not.toBeNull();
+      expect(messages.get(sending.messageId)?.text).toBe("Hi.");
+    });
+
+    it("should not be told about a refusal, because nothing was made", async () => {
+      const seen: Sending[] = [];
+      renders = { get: () => null, latest: () => null };
+      service = withHook((sending) => seen.push(sending));
+
+      await expect(service.compose({ words: "Hi.", because: "b", renderName: "nope" })).rejects.toThrow();
+      expect(seen).toEqual([]);
     });
   });
 

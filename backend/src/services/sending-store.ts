@@ -4,6 +4,7 @@ import type { AttachmentStore } from "./attachment-store.js";
 import { instant, systemClock, type Clock } from "./clock.js";
 import { newId } from "./id.js";
 import { pageOf, resolvePage, type Page, type PageOptions } from "./paging.js";
+import { cleanTitle } from "./sending-title.js";
 import type { Database } from "./sqlite.js";
 
 /**
@@ -20,6 +21,11 @@ import type { Database } from "./sqlite.js";
  * here at all — and every later write touches only the video's half.
  * `attachVideo` and `markFailed` are the only two, and neither has a parameter
  * that could reach the words.
+ *
+ * `setTitle` is a third, and it is not about the video: a short name for the
+ * grid tile, written after the fact by `jobs/sending-title-job.ts`
+ * (`0038_sending_titles.sql`). It obeys the same rule from the other side —
+ * one column, filled in once, and nothing else on the row in reach.
  *
  * ## Why there is no `delete`, and why that is not the interesting part
  *
@@ -77,7 +83,11 @@ export class SendingStoreError extends Error {
     | "unknown_message"
     | "unknown_sending"
     | "unknown_attachment"
-    | "already_settled";
+    | "already_settled"
+    // A title is written once (`0038`). Both are refusals the titling job
+    // turns into "leave it untitled", never into a failed sending.
+    | "invalid_title"
+    | "already_titled";
 
   constructor(kind: SendingStoreError["kind"], message: string) {
     super(message);
@@ -107,12 +117,13 @@ interface SendingRow {
   readonly attachment_id: string | null;
   readonly state: SendingState;
   readonly reason: string | null;
+  readonly title: string | null;
   readonly created_at: string;
   readonly updated_at: string;
 }
 
 const COLUMNS =
-  "id, words, because, message_id, render_name, attachment_id, state, reason, created_at, updated_at";
+  "id, words, because, message_id, render_name, attachment_id, state, reason, title, created_at, updated_at";
 
 export interface SendingStoreOptions {
   readonly db: Database;
@@ -183,12 +194,15 @@ export class SendingStore {
       attachment_id: null,
       state: "pending",
       reason: null,
+      // Never at creation. A title is a label someone writes after looking,
+      // and nothing about sending may wait on one — see `setTitle`.
+      title: null,
       created_at: at,
       updated_at: at,
     };
 
     this.#db
-      .prepare(`INSERT INTO sendings (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .prepare(`INSERT INTO sendings (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(
         row.id,
         row.words,
@@ -198,6 +212,7 @@ export class SendingStore {
         row.attachment_id,
         row.state,
         row.reason,
+        row.title,
         row.created_at,
         row.updated_at,
       );
@@ -269,6 +284,63 @@ export class SendingStore {
       .run(settled, instant(this.#clock()), id);
 
     return this.#hydrate(this.#row(id));
+  }
+
+  /**
+   * Give a sending its title. Once.
+   *
+   * The title is cleaned on the way in by the same gate the titling job uses
+   * ({@link cleanTitle}), so nothing reaches the column that a tile could not
+   * show — and refused rather than trimmed when it is not a title at all,
+   * because the schema will not let a stored one be rewritten afterwards.
+   *
+   * `WHERE title IS NULL` makes the write itself the check, so two passes
+   * racing on one row cannot both win: the second updates nothing and is told
+   * so. The trigger in `0038` refuses the same thing one layer down; this is
+   * the sentence rather than the fence.
+   *
+   * @throws {SendingStoreError} `invalid_title`, `already_titled` or
+   * `unknown_sending`.
+   */
+  setTitle(id: string, title: string): Sending {
+    const verdict = cleanTitle(title);
+    if (!verdict.ok) {
+      throw new SendingStoreError("invalid_title", `That is not a title: ${verdict.reason}`);
+    }
+
+    const changed = this.#db
+      .prepare("UPDATE sendings SET title = ?, updated_at = ? WHERE id = ? AND title IS NULL")
+      .run(verdict.title, instant(this.#clock()), id).changes;
+
+    const row = this.#row(id); // throws `unknown_sending` for an id that names nothing
+    if (Number(changed) === 0) {
+      throw new SendingStoreError(
+        "already_titled",
+        `Sending ${id} is already called "${row.title ?? ""}", and a title is never rewritten.`,
+      );
+    }
+    return this.#hydrate(row);
+  }
+
+  /**
+   * Sendings that have no title yet, newest first, at most `limit`.
+   *
+   * Newest first because that is the top of the grid: the tiles he sees
+   * without scrolling are the ones a backlog should name first, and a sending
+   * made a minute ago is named on the next pass rather than after a hundred
+   * older ones.
+   */
+  untitled(limit: number): readonly Sending[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT ${COLUMNS} FROM sendings
+          WHERE title IS NULL
+          ORDER BY created_at DESC, id DESC
+          LIMIT ?`,
+      )
+      .all(Math.max(0, Math.floor(limit)));
+
+    return rows.map((row) => this.#hydrate(row as unknown as SendingRow));
   }
 
   /** One sending, or `null`. */
@@ -398,6 +470,7 @@ export class SendingStore {
       renderName: row.render_name,
       video,
       reason: row.reason,
+      title: row.title,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };

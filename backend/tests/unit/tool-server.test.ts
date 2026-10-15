@@ -265,6 +265,9 @@ function storedSending(over: Record<string, unknown> = {}): Record<string, unkno
     renderName: THE_RENDER,
     video: null,
     reason: null,
+    // Untitled, as every sending is when `show_him` answers: the title is
+    // written afterwards by `jobs/sending-title-job.ts`.
+    title: null,
     createdAt: new Date(NOW).toISOString(),
     updatedAt: new Date(NOW).toISOString(),
     ...over,
