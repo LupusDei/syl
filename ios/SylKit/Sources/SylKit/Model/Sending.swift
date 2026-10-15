@@ -60,6 +60,10 @@ public struct Sending: Codable, Equatable, Sendable, Identifiable {
     /// Why there is no video, when there is none. A sentence, never a code. Null unless
     /// ``state`` is `failed`.
     public let reason: String?
+    /// A few words that name it — *"How airplanes fly"* — for a grid where her whole
+    /// message will not fit under a poster. Written after the fact by the service, so it
+    /// is null until it has been, and a sending with no title is a complete sending.
+    public let title: String?
     public let createdAt: Date
     public let updatedAt: Date
 
@@ -72,6 +76,7 @@ public struct Sending: Codable, Equatable, Sendable, Identifiable {
         renderName: String?,
         video: Attachment?,
         reason: String?,
+        title: String? = nil,
         createdAt: Date,
         updatedAt: Date
     ) {
@@ -83,12 +88,13 @@ public struct Sending: Codable, Equatable, Sendable, Identifiable {
         self.renderName = renderName
         self.video = video
         self.reason = reason
+        self.title = title
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, words, because, messageId, state, renderName, video, reason
+        case id, words, because, messageId, state, renderName, video, reason, title
         case createdAt, updatedAt
     }
 
@@ -106,6 +112,13 @@ public struct Sending: Codable, Equatable, Sendable, Identifiable {
         renderName = try container.decodeRequiredNullable(String.self, forKey: .renderName)
         video = try container.decodeRequiredNullable(Attachment.self, forKey: .video)
         reason = try container.decodeRequiredNullable(String.self, forKey: .reason)
+        // **The one field read as optional rather than required-and-nullable**, and on
+        // purpose: the phone updates through TestFlight and the service through its own
+        // deploy, so for a while a new app will be talking to a service that has never
+        // heard of a title. Requiring the key would turn that window into an empty From
+        // Syl screen. Absent and null mean the same thing here — not named yet — and the
+        // write direction still always says null out loud.
+        title = try container.decodeIfPresent(String.self, forKey: .title)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         updatedAt = try container.decode(Date.self, forKey: .updatedAt)
     }
@@ -120,6 +133,7 @@ public struct Sending: Codable, Equatable, Sendable, Identifiable {
         try container.encodeRequiredNullable(renderName, forKey: .renderName)
         try container.encodeRequiredNullable(video, forKey: .video)
         try container.encodeRequiredNullable(reason, forKey: .reason)
+        try container.encodeRequiredNullable(title, forKey: .title)
         try container.encode(createdAt, forKey: .createdAt)
         try container.encode(updatedAt, forKey: .updatedAt)
     }

@@ -223,7 +223,8 @@ enum SendingFixtures {
         state: SendingState = .ready,
         createdAt: Date = SendingFixtures.instant("2026-08-11T09:00:00.000Z"),
         video: Attachment? = nil,
-        reason: String? = nil
+        reason: String? = nil,
+        title: String? = nil
     ) -> Sending {
         Sending(
             id: sendingID(suffix),
@@ -234,6 +235,7 @@ enum SendingFixtures {
             renderName: "syl-20260811t090000z-close",
             video: video,
             reason: reason,
+            title: title,
             createdAt: createdAt,
             updatedAt: createdAt
         )

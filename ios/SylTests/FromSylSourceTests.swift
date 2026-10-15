@@ -143,6 +143,74 @@ final class FromSylSourceTests: XCTestCase {
         XCTAssertEqual(fetched.count, 1)
         XCTAssertEqual(try store.sendings().first?.state, .pending)
     }
+
+    // MARK: - Every page, not the newest one
+
+    /// From Syl is where he finds an old one, so a refresh walks the cursor to the end.
+    /// The service's default page is fifty; a phone that only read the first could
+    /// never show him the fifty-first.
+    func testShouldWalkEveryPageToTheEnd() async throws {
+        let newer = SendingFixtures.sending(
+            suffix: "g001", createdAt: SendingFixtures.instant("2026-08-11T09:00:00.000Z"))
+        let older = SendingFixtures.sending(
+            suffix: "g002", createdAt: SendingFixtures.instant("2026-07-01T09:00:00.000Z"))
+        let source = SendingSource(
+            store: store,
+            gateway: SendingGateway(
+                page: { cursor, _ in
+                    cursor == nil
+                        ? SendingPage(items: [newer], nextCursor: "next", hasMore: true)
+                        : SendingPage(items: [older], nextCursor: nil, hasMore: false)
+                },
+                one: { _ in throw AttachmentFetchError.offline }))
+
+        let fetched = try await source.refresh()
+
+        XCTAssertEqual(fetched.map(\.id), [newer.id, older.id])
+    }
+
+    /// A later page failing costs the later page and nothing else: the newer ones have
+    /// already landed, and the refresh is not reported as a failure.
+    func testShouldKeepTheNewerPagesWhenALaterPageFails() async throws {
+        let newer = SendingFixtures.sending(suffix: "g003")
+        let source = SendingSource(
+            store: store,
+            gateway: SendingGateway(
+                page: { cursor, _ in
+                    guard cursor == nil else { throw AttachmentFetchError.offline }
+                    return SendingPage(items: [newer], nextCursor: "next", hasMore: true)
+                },
+                one: { _ in throw AttachmentFetchError.offline }))
+
+        let fetched = try await source.refresh()
+
+        XCTAssertEqual(fetched.map(\.id), [newer.id])
+    }
+
+    /// A service that kept answering `hasMore` cannot keep a refresh walking forever.
+    func testShouldStopWalkingAtTheBound() async throws {
+        let counter = PageCounter()
+        let source = SendingSource(
+            store: store,
+            gateway: SendingGateway(
+                page: { _, _ in
+                    await counter.tick()
+                    return SendingPage(
+                        items: [SendingFixtures.sending(suffix: "g004")],
+                        nextCursor: "again", hasMore: true)
+                },
+                one: { _ in throw AttachmentFetchError.offline }))
+
+        _ = try await source.refresh()
+
+        let asked = await counter.count
+        XCTAssertEqual(asked, SendingSource.pageWalkLimit)
+    }
+}
+
+private actor PageCounter {
+    private(set) var count = 0
+    func tick() { count += 1 }
 }
 
 // MARK: - Stubs

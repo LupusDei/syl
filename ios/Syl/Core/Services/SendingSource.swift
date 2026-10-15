@@ -90,18 +90,43 @@ struct SendingSource: Sendable {
         try store.sendings()
     }
 
-    /// Fetch the newest page, store it, and chase anything still pending.
+    /// How many sendings one page asks for: the service's ceiling.
+    static let pageLimit = 200
+
+    /// How many pages one refresh will walk before it stops.
     ///
-    /// Throws on a failed page fetch **without touching what is stored**, so a caller
-    /// that ignores the error still has the previous rows to draw.
+    /// **Every page, not the newest one.** From Syl is where he goes to find an old one,
+    /// and the service's default page is fifty — so a phone that only ever asked for the
+    /// newest page could never show him the fifty-first, and a fresh install would show
+    /// him a library that began in the middle. The bound is only there so a service that
+    /// kept answering `hasMore` could not keep a refresh walking forever.
+    static let pageWalkLimit = 20
+
+    /// Fetch every page, newest first, store each, and chase anything still pending.
     ///
-    /// A failed follow-up is deliberately *not* an error: the page has already landed by
-    /// then, and losing it because one row could not be re-read would be the surface
-    /// emptying itself over a detail. The row stays pending, and pending is the truth.
+    /// Throws on a failed **first** page **without touching what is stored**, so a caller
+    /// that ignores the error still has the previous rows to draw. A later page failing
+    /// is not an error: the newer pages have already landed, and the walk starts again
+    /// from the top on the next refresh.
+    ///
+    /// A failed follow-up is deliberately *not* an error either: the page has already
+    /// landed by then, and losing it because one row could not be re-read would be the
+    /// surface emptying itself over a detail. The row stays pending, and pending is the
+    /// truth.
     @discardableResult
     func refresh(limit: Int? = nil) async throws -> [Sending] {
-        let fetched = try await gateway.page(nil, limit)
-        try store.replaceSendings(fetched)
+        let size = limit ?? Self.pageLimit
+        var page = try await gateway.page(nil, size)
+        try store.replaceSendings(page)
+
+        var walked = 1
+        while page.hasMore, let cursor = page.nextCursor, walked < Self.pageWalkLimit {
+            guard let next = try? await gateway.page(cursor, size) else { break }
+            try store.replaceSendings(next)
+            page = next
+            walked += 1
+        }
+
         await chasePending()
         return try store.sendings()
     }

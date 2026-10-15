@@ -737,7 +737,9 @@ struct LocalStore: Sendable {
     /// Every state is returned. A `pending` or `failed` sending is a complete row: the
     /// words reached him whatever became of the video, and filtering those out would
     /// hide the half of the feature that is guaranteed to have arrived.
-    func sendings(limit: Int = 200) throws -> [Sending] {
+    /// The default is the whole library rather than a screenful: From Syl is a grid he
+    /// searches, and a cap here would quietly hide the oldest ones from it.
+    func sendings(limit: Int = 4_000) throws -> [Sending] {
         try database.queue.read { db in
             try SendingRecord
                 .order(literal: "createdAt DESC, id DESC")

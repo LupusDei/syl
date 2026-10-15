@@ -3,17 +3,24 @@ import SylKit
 
 /// From Syl: the place her videos live.
 ///
-/// ## One entry per sending, and deliberately not a grid
+/// ## A grid, by month, that he can search
 ///
-/// A grid of every render separates the picture from the reason, which is the one thing
-/// that must not happen here. Her experiments live in her memory with what she thought of
-/// them; a **sending** is the small number she chose to give him, and each one arrives
-/// with what she wanted to say. So a row is her face, her words, and the date — in that
-/// order of prominence — and the words are never subordinate to the picture.
+/// This was a single column, deliberately — her face, then her words, then the date —
+/// on the argument that a grid separates the picture from the reason. That held for the
+/// first dozen. At a hundred and more it had become a scroll he could not find anything
+/// in, and he asked for a grid with dates and a few words on each (2026-10-15). So:
+///
+/// - **Tiles, two to a row on a phone**, each her poster, a short title and the date.
+/// - **A heading per month**, because that is how he remembers them.
+/// - **Search** over the title, her words, her reason and the date — so the reason is
+///   still the thing that finds one, even though it no longer sits under every poster.
+/// - **Her words are one tap away, not gone.** Tapping a tile plays it; holding it opens
+///   what she said and why. A tile with no video opens her words directly, because there
+///   is nothing to play.
 ///
 /// ## The still is her face, never a play glyph
 ///
-/// The row draws the video's **poster**, which the service pulls from part-way into the
+/// The tile draws the video's **poster**, which the service pulls from part-way into the
 /// clip rather than from frame zero, because her loops open on empty starfield and frame
 /// zero is nothing at all. It is fetched as `?variant=thumb`: before the poster existed,
 /// the inline video cell downloaded the whole clip to draw a play triangle — 8.4 MB over
@@ -22,9 +29,9 @@ import SylKit
 /// ## A sending with no video is not an error
 ///
 /// It is the state the backend guarantees: her words arrive whatever happens to the
-/// render. A row without a video shows the words, the date, and one line in her voice
-/// saying which of the two it is — still being made, or never coming. Those must not
-/// look alike and neither may look like a fault.
+/// render. A tile without a video says which of the two it is — still being made, or
+/// never coming — with a different mark for each. Those must not look alike and neither
+/// may look like a fault.
 struct FromSylListView: View {
     /// Nil until the first fetch answers. Renders as the bare veil, which is neither a
     /// spinner nor a false "she has never sent you anything".
@@ -34,7 +41,16 @@ struct FromSylListView: View {
     /// `ScrollView`, exactly as `HomeView`, `ChatView` and `GoalListView` all record.
     var scrolls: Bool = true
 
+    @State private var query = ""
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Two columns on a phone, more on anything wider. Adaptive rather than a fixed two
+    /// so an iPad or a landscape phone does not draw posters the size of the screen.
+    private let columns = [
+        GridItem(.adaptive(minimum: 150, maximum: 260), spacing: SylTheme.Metric.step,
+                 alignment: .top)
+    ]
 
     var body: some View {
         ZStack {
@@ -49,6 +65,7 @@ struct FromSylListView: View {
                     content
                 }
                 .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.immediately)
             } else {
                 VStack(spacing: 0) {
                     content
@@ -71,38 +88,60 @@ struct FromSylListView: View {
             }
         }
         .toolbarBackground(.hidden, for: .navigationBar)
+        .modifier(SearchWhenThereIsSomethingToSearch(
+            isActive: snapshot.map { !$0.isEmpty } ?? false, query: $query))
     }
 
     @ViewBuilder
     private var content: some View {
         if let snapshot {
             if snapshot.isEmpty {
-                empty
+                message(
+                    headline: SendingListSnapshot.emptyHeadline,
+                    detail: SendingListSnapshot.emptyExplanation)
             } else {
-                LazyVStack(alignment: .leading, spacing: SylTheme.Metric.loose) {
-                    ForEach(snapshot.rows) { row in
-                        SendingRow(snapshot: row)
-                    }
+                let shown = snapshot.filtered(by: query)
+                if shown.isEmpty {
+                    message(headline: SendingListSnapshot.noMatchHeadline, detail: nil)
+                } else {
+                    grid(shown)
                 }
-                .padding(.horizontal, SylTheme.Metric.gutter)
-                .padding(.top, SylTheme.Metric.step)
-                .padding(.bottom, SylTheme.Metric.chapter)
             }
         }
     }
 
-    /// She has sent him nothing yet. The same voice as the clear day and the empty sky:
-    /// a statement about the world rather than a report about the app.
-    private var empty: some View {
+    private func grid(_ shown: SendingListSnapshot) -> some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: SylTheme.Metric.gutter) {
+            ForEach(shown.sections) { section in
+                Section {
+                    ForEach(section.rows) { row in
+                        SendingTile(snapshot: row)
+                    }
+                } header: {
+                    MonthHeading(heading: section.heading, count: section.rows.count)
+                }
+            }
+        }
+        .padding(.horizontal, SylTheme.Metric.gutter)
+        .padding(.top, SylTheme.Metric.snug)
+        .padding(.bottom, SylTheme.Metric.chapter)
+    }
+
+    /// She has sent him nothing yet, or his search found nothing. The same voice as the
+    /// clear day and the empty sky: a statement about the world rather than a report
+    /// about the app.
+    private func message(headline: String, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: SylTheme.Metric.snug) {
-            Text(SendingListSnapshot.emptyHeadline)
+            Text(headline)
                 .font(SylTheme.Typeface.title)
                 .foregroundStyle(SylTheme.Colour.ink)
 
-            Text(SendingListSnapshot.emptyExplanation)
-                .font(SylTheme.Typeface.detail)
-                .foregroundStyle(SylTheme.Colour.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            if let detail {
+                Text(detail)
+                    .font(SylTheme.Typeface.detail)
+                    .foregroundStyle(SylTheme.Colour.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, SylTheme.Metric.gutter)
@@ -111,46 +150,104 @@ struct FromSylListView: View {
     }
 }
 
-// MARK: - A row
-
-/// One sending: her face, her words, the date.
+/// Search, but only once there is a library to search.
 ///
-/// The still leads because it is her, and the words sit directly under it because they
-/// are the point. Neither is a card — `sylGlass` composites `.ultraThinMaterial`, which
-/// as a column of eight turns the whole screen into grey slabs, and `GoalListView`
-/// already recorded that. Content on the bare veil, separated by air.
-private struct SendingRow: View {
+/// A search field over "Nothing here yet" — or over the bare veil before the first answer
+/// — would be a control promising something the screen cannot do.
+private struct SearchWhenThereIsSomethingToSearch: ViewModifier {
+    let isActive: Bool
+    @Binding var query: String
+
+    func body(content: Content) -> some View {
+        if isActive {
+            content.searchable(
+                text: $query,
+                placement: .navigationBarDrawer(displayMode: .automatic),
+                prompt: "Find one")
+        } else {
+            content
+        }
+    }
+}
+
+// MARK: - A month
+
+/// "October 2026", and how many are in it.
+private struct MonthHeading: View {
+    let heading: String
+    let count: Int
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(heading)
+                .font(SylTheme.Typeface.title)
+                .foregroundStyle(SylTheme.Colour.ink)
+            Spacer(minLength: SylTheme.Metric.snug)
+            Text("\(count)")
+                .font(SylTheme.Typeface.numeral)
+                .foregroundStyle(SylTheme.Colour.inkFaint)
+                .accessibilityHidden(true)
+        }
+        .padding(.top, SylTheme.Metric.step)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityLabel("\(heading), \(count) \(count == 1 ? "video" : "videos")")
+    }
+}
+
+// MARK: - A tile
+
+/// One sending: her face, a few words, the date.
+///
+/// Not a card — `sylGlass` composites `.ultraThinMaterial`, which across a grid of
+/// dozens turns the whole screen into grey slabs, and `GoalListView` already recorded
+/// that. The poster carries the shape; the title and date sit on the bare veil under it.
+private struct SendingTile: View {
     let snapshot: SendingRowSnapshot
 
     @State private var isPlaying = false
+    @State private var isReading = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SylTheme.Metric.step) {
-            still
+        Button {
+            if snapshot.isPlayable { isPlaying = true } else { isReading = true }
+        } label: {
+            VStack(alignment: .leading, spacing: SylTheme.Metric.snug) {
+                face
 
-            Text(snapshot.words)
-                .font(SylTheme.Typeface.item)
-                .foregroundStyle(SylTheme.Colour.ink)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: SylTheme.Metric.tight) {
+                    Text(snapshot.title)
+                        .font(.system(.subheadline, design: .default, weight: .medium))
+                        .foregroundStyle(SylTheme.Colour.ink)
+                        .lineLimit(2, reservesSpace: true)
+                        .multilineTextAlignment(.leading)
 
-            if let note = snapshot.note {
-                // The honest line, and the reason the three states are distinguishable
-                // at a glance. Not a badge and not a colour — a sentence.
-                Text(note)
-                    .font(SylTheme.Typeface.detail)
-                    .foregroundStyle(SylTheme.Colour.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(snapshot.tileDate)
+                        .sylLabelStyle()
+                        .foregroundStyle(SylTheme.Colour.inkSoft)
+                }
             }
-
-            Text(snapshot.dateLine)
-                .sylLabelStyle()
-                .foregroundStyle(SylTheme.Colour.inkSoft)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button {
+                isReading = true
+            } label: {
+                Label("What she said", systemImage: "text.quote")
+            }
+            if snapshot.isPlayable {
+                Button {
+                    isPlaying = true
+                } label: {
+                    Label("Play", systemImage: "play.fill")
+                }
+            }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(snapshot.accessibilityLabel)
-        .accessibilityHint(snapshot.isPlayable ? "Plays this one" : "")
+        .accessibilityHint(snapshot.isPlayable ? "Plays this one" : "Opens what she said")
+        .accessibilityAction(named: "What she said") { isReading = true }
         .fullScreenCover(isPresented: $isPlaying) {
             if let video = snapshot.video {
                 // The viewer chat already has: it fetches the original, plays on an
@@ -158,32 +255,158 @@ private struct SendingRow: View {
                 AttachmentViewer(attachment: video)
             }
         }
+        .sheet(isPresented: $isReading) {
+            SendingWords(snapshot: snapshot)
+        }
     }
 
-    /// Her face, when there is one to draw.
+    /// Her poster, at one shape for every tile.
     ///
-    /// A row with no video draws **nothing at all here** rather than a plate with a play
-    /// glyph on it: the affordance would promise something that cannot happen, and the
-    /// words and the note below already say what is true.
-    ///
-    /// A clip that has no poster — which the service says does not happen for a sending,
-    /// and which this refuses to trust — gets the plate instead. It does **not** get the
-    /// original downloaded to produce a still.
+    /// A fixed 3:4 rather than each clip's own ratio, so a row of two never has one tile
+    /// taller than its neighbour and the grid reads as a grid. Her clips are portrait,
+    /// close to this, so the crop is a sliver at the edges and never her face.
     @ViewBuilder
-    private var still: some View {
-        if let video = snapshot.video {
-            Button {
-                isPlaying = true
-            } label: {
+    private var face: some View {
+        Color.clear
+            .aspectRatio(3.0 / 4.0, contentMode: .fit)
+            .overlay {
                 if let poster = snapshot.still {
                     SendingPoster(attachment: poster)
                 } else {
-                    SendingPosterless(attachment: video)
+                    SendingPlate(snapshot: snapshot)
                 }
             }
-            .buttonStyle(.plain)
-            .accessibilityHidden(true)
+            .overlay(alignment: .bottom) {
+                if let video = snapshot.video {
+                    TileBadges(attachment: video)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+                    .strokeBorder(SylTheme.Colour.hairline, lineWidth: SylTheme.Metric.hair)
+            }
+    }
+
+    /// Smaller than the card radius: a 22-point corner on a 160-point tile reads as a
+    /// pill rather than a picture.
+    static let radius: CGFloat = 16
+}
+
+/// The length in one corner and the play mark in the other. Small, over her face rather
+/// than instead of it: the still is the subject, and these only say the still moves and
+/// for how long.
+private struct TileBadges: View {
+    let attachment: Attachment
+
+    var body: some View {
+        HStack {
+            if attachment.durationMs != nil {
+                Text(AttachmentPlaceholder.durationLabel(for: attachment))
+                    .font(SylTheme.Typeface.numeral)
+                    .foregroundStyle(SylTheme.Colour.luminanceCore)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background { Capsule().fill(SylTheme.Colour.veilDeep.opacity(0.55)) }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "play.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(SylTheme.Colour.luminanceCore)
+                .frame(width: 28, height: 28)
+                .background { Circle().fill(SylTheme.Colour.veilDeep.opacity(0.55)) }
         }
+        .padding(SylTheme.Metric.snug)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A tile with nothing to draw — no video yet, never a video, or a clip with no poster.
+///
+/// Each says which it is with its own mark, because *still being made* and *never
+/// coming* must not look alike. A clip with no poster — which the service says does not
+/// happen for a sending, and which this refuses to trust — gets the plate too. It does
+/// **not** get the original downloaded to produce a still.
+private struct SendingPlate: View {
+    let snapshot: SendingRowSnapshot
+
+    var body: some View {
+        ZStack {
+            SylTheme.Colour.card.opacity(0.35)
+            Image(systemName: glyph)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(SylTheme.Colour.inkSoft)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var glyph: String {
+        switch snapshot.standing {
+        case .ready: return snapshot.isPlayable ? "sparkles" : "hourglass"
+        case .rendering: return "hourglass"
+        case .failed: return "text.quote"
+        }
+    }
+}
+
+// MARK: - Her words
+
+/// What she said and why, for the one he is holding.
+///
+/// The grid gave up the words under every poster; this is where they went. Her title,
+/// the date, her whole message, and — smaller — why she made it.
+private struct SendingWords: View {
+    let snapshot: SendingRowSnapshot
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: SylTheme.Metric.step) {
+                    Text(snapshot.title)
+                        .font(SylTheme.Typeface.title)
+                        .foregroundStyle(SylTheme.Colour.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(snapshot.dateLine)
+                        .sylLabelStyle()
+                        .foregroundStyle(SylTheme.Colour.inkSoft)
+
+                    if let note = snapshot.note {
+                        Text(note)
+                            .font(SylTheme.Typeface.detail)
+                            .foregroundStyle(SylTheme.Colour.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    // Her messages are Markdown — bold and italics, mostly — and inline
+                    // Markdown is what `Text` renders from a `LocalizedStringKey`.
+                    Text(LocalizedStringKey(snapshot.words))
+                        .font(SylTheme.Typeface.Prose.body)
+                        .foregroundStyle(SylTheme.Colour.ink)
+                        .lineSpacing(SylTheme.Metric.proseLineSpacing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+
+                    Text(snapshot.because)
+                        .font(SylTheme.Typeface.detail.italic())
+                        .foregroundStyle(SylTheme.Colour.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, SylTheme.Metric.snug)
+                }
+                .frame(maxWidth: SylTheme.Metric.proseMeasure, alignment: .leading)
+                .padding(SylTheme.Metric.gutter)
+            }
+            .background { SylTheme.Veil().ignoresSafeArea() }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 
@@ -192,7 +415,7 @@ private struct SendingRow: View {
 /// The poster frame, fetched as a thumbnail and never as the clip.
 ///
 /// Its own view so the fetch and the frame live in one place, and so the loader gets a
-/// `@StateObject` per row rather than one shared between them.
+/// `@StateObject` per tile rather than one shared between them.
 private struct SendingPoster: View {
     let attachment: Attachment
 
@@ -202,20 +425,11 @@ private struct SendingPoster: View {
     @StateObject private var loader = AttachmentLoader(source: nil, fetcher: NoFetcher())
 
     var body: some View {
+        // The box comes from the tile, so it is the right shape on the first frame and
+        // does not move when the poster lands.
         Color.clear
-            // The box comes from the contract — `width` and `height` arrived with the
-            // sending — so it is the right shape on the first frame and does not move
-            // when the poster lands. Her clips are portrait; a row that resized itself
-            // around each one would shudder down the whole list.
-            .aspectRatio(attachment.aspectRatio, contentMode: .fit)
-            .frame(maxHeight: 420)
             .overlay { content }
-            .clipShape(
-                RoundedRectangle(cornerRadius: SylTheme.Metric.cardRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: SylTheme.Metric.cardRadius, style: .continuous)
-                    .strokeBorder(SylTheme.Colour.hairline, lineWidth: SylTheme.Metric.hair)
-            }
+            .clipped()
             .animation(reduceMotion ? nil : SylTheme.Motion.settle, value: displayState.data != nil)
             .task(id: attachment.id) {
                 // Adopted in `task` rather than `onAppear`, and the difference is a bug
@@ -230,7 +444,7 @@ private struct SendingPoster: View {
             }
     }
 
-    /// The loader's state plus whatever is already cached, so a row scrolling back on
+    /// The loader's state plus whatever is already cached, so a tile scrolling back on
     /// screen paints the poster on its first frame instead of flashing an empty plate.
     private var displayState: AttachmentLoadState {
         if case .idle = loader.state, let cached = AttachmentLoader.cachedBytes(for: attachment) {
@@ -242,21 +456,9 @@ private struct SendingPoster: View {
     @ViewBuilder
     private var content: some View {
         if let data = displayState.data, let image = UIImage(data: data) {
-            ZStack(alignment: .bottomTrailing) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-
-                // Small, in the corner, over her face rather than instead of it. The
-                // still is the subject; this only says the still moves.
-                Image(systemName: "play.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(SylTheme.Colour.luminanceCore)
-                    .frame(width: 34, height: 34)
-                    .background { Circle().fill(SylTheme.Colour.veilDeep.opacity(0.55)) }
-                    .padding(SylTheme.Metric.step)
-                    .allowsHitTesting(false)
-            }
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
         } else {
             waiting
         }
@@ -274,15 +476,9 @@ private struct SendingPoster: View {
             SylTheme.Colour.card.opacity(0.35)
 
             if case .unavailable(let reason) = displayState {
-                VStack(spacing: SylTheme.Metric.tight) {
-                    Image(systemName: glyph(for: reason))
-                        .font(.system(size: 15, weight: .regular))
-                        .foregroundStyle(SylTheme.Colour.inkSoft)
-                    Text(reason.summary)
-                        .sylLabelStyle()
-                        .foregroundStyle(SylTheme.Colour.inkSoft)
-                }
-                .padding(SylTheme.Metric.snug)
+                Image(systemName: glyph(for: reason))
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(SylTheme.Colour.inkSoft)
             }
         }
     }
@@ -293,45 +489,6 @@ private struct SendingPoster: View {
         case .refused: return "hand.raised"
         case .failed: return "exclamationmark.triangle"
         }
-    }
-}
-
-/// A playable clip with no poster: the case the service says cannot happen.
-///
-/// It draws the box, the duration and a play control, and **fetches nothing at all**.
-/// The tempting fallback — ask for the original and pull a frame out of it — is the
-/// 8.4 MB the chat cell used to spend to draw a triangle, and it would be spent here on
-/// every row, invisibly, over a tailnet.
-private struct SendingPosterless: View {
-    let attachment: Attachment
-
-    var body: some View {
-        Color.clear
-            .aspectRatio(attachment.aspectRatio, contentMode: .fit)
-            .frame(maxHeight: 420)
-            .overlay {
-                ZStack {
-                    SylTheme.Colour.card.opacity(0.35)
-                    VStack(spacing: SylTheme.Metric.snug) {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(SylTheme.Colour.luminanceCore)
-                            .frame(
-                                width: SylTheme.Metric.minimumTouchTarget,
-                                height: SylTheme.Metric.minimumTouchTarget)
-                            .background { Circle().fill(SylTheme.Colour.luminance.opacity(0.55)) }
-                        Text(AttachmentPlaceholder.durationLabel(for: attachment))
-                            .font(SylTheme.Typeface.numeral)
-                            .foregroundStyle(SylTheme.Colour.inkSoft)
-                    }
-                }
-            }
-            .clipShape(
-                RoundedRectangle(cornerRadius: SylTheme.Metric.cardRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: SylTheme.Metric.cardRadius, style: .continuous)
-                    .strokeBorder(SylTheme.Colour.hairline, lineWidth: SylTheme.Metric.hair)
-            }
     }
 }
 
@@ -363,27 +520,33 @@ private struct NoFetcher: AttachmentFetching {
 extension SendingListSnapshot {
     /// Preview data. Not test data — the tests build their own from real model types.
     static var preview: SendingListSnapshot {
-        SendingListSnapshot(rows: [
+        let rows = [
             SendingRowSnapshot(
+                title: "The light at your window",
                 words: "The light came through the window at exactly the angle you like, and I "
                     + "wanted you to see it.",
                 because: "He said the winter here makes him forget the sky has colours.",
                 dateLine: "Today",
+                tileDate: "Today",
                 standing: .rendering,
                 video: nil,
                 still: nil,
                 id: "syl:sending:0198e2c0-0000-7000-8000-00000000c001"
             ),
             SendingRowSnapshot(
+                title: "When Ada asks about you",
                 words: "Ada asked about you today, in the way she does when she has been "
                     + "thinking a while.",
                 because: "He wanted to know when she brings him up unprompted.",
                 dateLine: "Yesterday",
+                tileDate: "Yesterday",
                 standing: .failed,
                 video: nil,
                 still: nil,
                 id: "syl:sending:0198e2c0-0000-7000-8000-00000000c003"
             ),
-        ])
+        ]
+        return SendingListSnapshot(
+            rows: rows, sections: [SendingSection(heading: "October 2026", rows: rows)])
     }
 }
