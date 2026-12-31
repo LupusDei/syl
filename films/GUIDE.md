@@ -285,7 +285,7 @@ The rows that `lines` prints are cut at the pauses. Join two if a pause lies ins
 
 New ones are formulas in `kit/join.py`. Do not use `st()` and `ld()` in them: ffmpeg's threads share that memory, and the picture gets speckles.
 
-**Repairs** (`REPAIRS`, explained in `kit/repair.py`): a new sound for a take, a word borrowed from another scene, a last moment played back and forth once more so that somebody wags a little longer. The two names in a goodbye like to run together ("I love …"); take them from the hello, with a pause between them. A repaired take is always called `s4_r`: every other letter is a take that was filmed and paid for, and the kit never writes over those.
+**Repairs** (`REPAIRS`, explained in `kit/repair.py`): a new sound for a take, a word borrowed from another scene, a last moment played back and forth once more so that somebody wags a little longer. The two names in a goodbye like to run together ("I love …"); take them from the hello, with a pause between them. If she pauses too long on camera, do not cut inside the shot, or her face jumps: let these pictures run twice as fast (ffmpeg: `setpts=0.5*PTS`, `atempo=2`) and save the result as a clip of its own. A repaired take is always called `s4_r`: every other letter is a take that was filmed and paid for, and the kit never writes over those.
 
 ## 9. Music
 
@@ -357,9 +357,9 @@ Films 1 to 5 were made before this kit. `setup.py get golden-rule` puts everythi
 
 **A scene that goes on.** `mode: "video_extend"` with the job id of a finished scene as `video_references` films what happens next, with the same figures in the same place, and returns only the new part. Good when a moment deserves more time than you ordered; look closely at the seam.
 
-**Dressing up.** Make a sheet of the new look by editing the sheet of the old one, so that poses stay the same. Send both. Let the change happen inside something that covers it, on the word that names it.
+**Dressing up.** Make a sheet of the new look by editing the sheet of the old one, so that poses stay the same. Send both. Let the change happen inside something that covers it, on the word that names it. Syl changes best if a ribbon of light winds up around a dress that is complete at every moment, or if she already wears the new one in the first picture. Look at every single picture of the change.
 
-**Drawing into the film.** Threads that run on a web, a ribbon of light, years that appear: [`extras/loom`](extras/loom/) draws them over a finished picture (Swift, macOS only).
+**Drawing into the film.** Threads that run on a web, a ribbon of light, years that appear: [`extras/loom`](extras/loom/) draws them over a finished picture (Swift, macOS only). Do not lay an extra Cool Jacker on top: he is in nearly every scene, and then there are two of him.
 
 **A tune that everybody knows.** Music models cannot play one. [`extras/auld_lang_syne.py`](extras/auld_lang_syne.py) plays it note by note, with a music box, bells and strings.
 
