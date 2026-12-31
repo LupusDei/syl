@@ -1,0 +1,11 @@
+{
+ "seconds": 6.0,
+ "shots": [
+  {"file": "../../loyal-dogs/clips/s2_a.mp4", "start": 0.5, "last": 6.9, "at": 0.0, "until": 3.6},
+  {"file": "../../loyal-dogs/clips/s4_a.mp4", "start": 0.5, "last": 5.9, "at": 3.0, "until": 6.0,
+   "enter": {"kind": "web", "seconds": 0.6, "x": 430, "y": 300, "gold": false, "fromX": 180, "fromY": 620}}
+ ],
+ "labels": [
+  {"text": "1776", "from": 0.8, "to": 2.8, "x": 360, "y": 74, "height": 100, "gold": false, "line": true}
+ ]
+}

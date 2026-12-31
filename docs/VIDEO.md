@@ -3,6 +3,9 @@
 How the loops of her were made, why two of them came out as somebody else, and
 how to make more.
 
+> Looking for the **animated films** in which she tells a story? They are made in
+> another way and in her newer look: [`films/GUIDE.md`](../films/GUIDE.md).
+
 ```sh
 npm run video -- --list          what shots exist
 npm run video -- 1-emerge        render one

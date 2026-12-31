@@ -61,3 +61,15 @@ assets/*.mp4
 # is via Dolt remotes on refs/dolt/data -- so it is generated output and belongs
 # here, not in the index.
 .beads/interactions.jsonl
+
+# THE FILMS (films/README.md). Syl greets real children by name in them, and this
+# repository is public. The names, the voice samples, the music, the finished films
+# and the raw clips live in a draft release that only people with write access can
+# see; `python3 films/kit/setup.py get` brings them here. NEVER force-add them.
+films/private/
+films/*/clips/
+films/*/out/
+films/*/music/
+films/*/fx/
+films/*/ids.json
+__pycache__/
