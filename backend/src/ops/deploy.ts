@@ -84,6 +84,8 @@ export interface DeployEffects {
   currentBranch(): Promise<string | null>;
   /** Is `ancestor` reachable from `descendant`? */
   isAncestor(ancestor: string, descendant: string): Promise<boolean>;
+  /** Does the history of `target` say that it carries on from `commit`? See `ops/history.ts`. */
+  continuesFrom(commit: string, target: string): Promise<boolean>;
   /** Move the checkout to this commit. */
   checkout(commit: string): Promise<void>;
   /** Migration files added between two commits. */
@@ -196,6 +198,23 @@ const DEFAULTS = {
   idleWaitMs: 300_000,
   pollIntervalMs: 3_000,
 } as const;
+
+/** Where a deploy would take the checkout. */
+type Course = "forward" | "replaced" | "refused";
+
+/**
+ * Is this target a step forward, or a replaced history that carries on from
+ * here, or neither?
+ *
+ * `replaced` is never guessed. Whoever replaced the history has to have written
+ * into it which commit it continues, because to git it looks exactly like a
+ * checkout being moved somewhere it never was. Without this, replacing the
+ * history would end her updates until somebody reset the checkout by hand.
+ */
+async function courseTo(effects: DeployEffects, from: string, target: string): Promise<Course> {
+  if (from === target || (await effects.isAncestor(from, target))) return "forward";
+  return (await effects.continuesFrom(from, target)) ? "replaced" : "refused";
+}
 
 /** Nothing answered, or what answered was not a health body. */
 export const UNREACHABLE: HealthSnapshot = {
@@ -414,12 +433,16 @@ export async function deploy(effects: DeployEffects, options: DeployOptions): Pr
       );
     }
 
-    if (previousCommit !== target && !(await effects.isAncestor(previousCommit, target))) {
+    const course = await courseTo(effects, previousCommit, target);
+    if (course === "refused") {
       return await abandon(
         "not-fast-forward",
         `${target.slice(0, 7)} is not a descendant of ${previousCommit.slice(0, 7)}. ` +
           `Moving the checkout backwards is a rollback, and it is not this command's job.`,
       );
+    }
+    if (course === "replaced") {
+      log("warn", "deploy.history_replaced", `${target.slice(0, 7)} carries on from ${previousCommit.slice(0, 7)}`);
     }
 
     migrations = previousCommit === target ? [] : await effects.migrationsBetween(previousCommit, target);

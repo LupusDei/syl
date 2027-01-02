@@ -44,6 +44,10 @@ const NEW = "2222222222222222222222222222222222222222";
 interface MachineOptions {
   /** Commits in ancestry order, oldest first. Everything is a descendant of what precedes it. */
   readonly history?: readonly string[];
+  /** Commits that exist in the checkout without being on that line. */
+  readonly elsewhere?: readonly string[];
+  /** For a commit, the commits its history says it carries on from. */
+  readonly continues?: Readonly<Record<string, readonly string[]>>;
   readonly head?: string;
   readonly dist?: string | null;
   readonly running?: string | null;
@@ -130,7 +134,10 @@ class Machine {
       fetch: async () => {
         machine.calls.push("fetch");
       },
-      resolve: async (ref) => (machine.history.includes(ref) ? ref : ref === "HEAD" ? machine.head : null),
+      resolve: async (ref) => {
+        if (ref === "HEAD") return machine.head;
+        return [...machine.history, ...(machine.options.elsewhere ?? [])].includes(ref) ? ref : null;
+      },
       isDirty: async () => machine.dirty,
       currentBranch: async () => machine.branch,
       isAncestor: async (ancestor, descendant) => {
@@ -138,6 +145,7 @@ class Machine {
         const d = machine.history.indexOf(descendant);
         return a !== -1 && d !== -1 && a <= d;
       },
+      continuesFrom: async (commit, target) => (machine.options.continues?.[target] ?? []).includes(commit),
       checkout: async (commit) => {
         machine.calls.push(`checkout:${commit.slice(0, 4)}`);
         machine.head = commit;
@@ -347,6 +355,16 @@ describe("deploy — refusing before anything is touched", () => {
     expect(machine.calls).not.toContain("checkout");
   });
 
+  it("should refuse another line of history that does not say it carries on from what she runs", async () => {
+    const machine = new Machine({ history: [NEW], elsewhere: [OLD] });
+
+    const outcome = await run(machine);
+
+    expect(outcome.kind).toBe("refused");
+    if (outcome.kind === "refused") expect(outcome.reason).toBe("not-fast-forward");
+    expect(machine.calls).not.toContain("checkout:2222");
+  });
+
   it("should not restart anything when verify fails", async () => {
     const machine = new Machine({ verifyFails: "3 tests failed" });
 
@@ -369,6 +387,39 @@ describe("deploy — refusing before anything is touched", () => {
     await run(machine);
 
     expect(machine.head).toBe(OLD);
+  });
+});
+
+describe("deploy — after the published history was replaced", () => {
+  /** `main` is a new line of commits, and it says that it carries on from the one she runs. */
+  const replaced = { history: [NEW], elsewhere: [OLD], continues: { [NEW]: [OLD] } } as const;
+
+  it("should follow it", async () => {
+    const machine = new Machine(replaced);
+
+    const outcome = await run(machine);
+
+    expect(outcome.kind).toBe("deployed");
+    expect(machine.head).toBe(NEW);
+    expect(machine.running).toBe(NEW);
+  });
+
+  it("should say so, since this is the one move that is not an ordinary step forward", async () => {
+    const machine = new Machine(replaced);
+
+    await run(machine);
+
+    expect(machine.events.map((event) => event.event)).toContain("deploy.history_replaced");
+  });
+
+  it("should go back to the commit from before when the new build never answers", async () => {
+    const machine = new Machine({ ...replaced, neverStarts: [NEW] });
+
+    const outcome = await run(machine);
+
+    expect(outcome.kind).toBe("rolled-back");
+    expect(machine.head).toBe(OLD);
+    expect(machine.running).toBe(OLD);
   });
 });
 

@@ -530,6 +530,30 @@ npm run logs -- --event deploy.rolled_back
 cat ~/.syl/deploy-state.json              # probation, and commits it will not retry
 ```
 
+### When the history on GitHub was replaced
+
+`main` is then a new line of commits, and the one she runs from is not in it. The
+auto-deploy follows such a `main` only if a commit message in it names the commit
+it carries on from, by its fingerprint:
+
+```
+Continues: <sha256>
+```
+
+On her machine, `printf %s "$(git rev-parse HEAD)" | shasum -a 256` prints the
+fingerprint it is looking for. When it finds it, it logs `deploy.history_replaced`
+and treats the rest like any other deploy, rollback included.
+
+If it declines with `not-fast-forward` instead, nothing is broken and she keeps
+running; only her updates wait. Move the checkout over by hand, once. It has to be
+clean, and local commits that were never pushed are left behind:
+
+```sh
+git fetch origin && git reset --hard origin/main
+```
+
+The next run deploys as usual.
+
 ### What it does NOT handle
 
 - **The database does not roll back.** Migrations run forward on the way up and

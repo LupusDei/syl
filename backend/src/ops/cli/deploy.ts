@@ -30,6 +30,7 @@ import {
   writeDeployState,
   type DeployState,
 } from "../deploy-state.js";
+import { continuesFrom, type Git } from "../history.js";
 import { createLogger, type Logger } from "../logging.js";
 
 /**
@@ -163,7 +164,7 @@ async function probeHealth(url: string, timeoutMs = 5_000): Promise<HealthSnapsh
 }
 
 function effects(machine: Machine, logger: Logger): DeployEffects {
-  const git = (...args: string[]): string => run("git", ["-C", machine.root, ...args], machine.root);
+  const git: Git = (...args) => run("git", ["-C", machine.root, ...args], machine.root);
 
   return {
     fetch: async () => {
@@ -189,6 +190,7 @@ function effects(machine: Machine, logger: Logger): DeployEffects {
         return false;
       }
     },
+    continuesFrom: async (commit, target) => continuesFrom(git, commit, target),
     // `reset --hard` rather than `checkout`, and the same call in both
     // directions. `checkout <sha>` would detach HEAD, leaving `main` behind and
     // the next deploy comparing against the wrong ref; `merge --ff-only` cannot
