@@ -13,6 +13,15 @@ This project uses **bd** (beads) for issue tracking. Run `bd prime` for full wor
 > source of truth; don't `bd import` during normal operation; don't
 > reach for third-party Dolt hosting before trying the default).
 
+## Two rules before you commit or push
+
+- **This repository is public.** No real fact about the Commander's family goes
+  into code, tests, comments or commit messages. Examples use the made-up cast in
+  [`CLAUDE.md`](CLAUDE.md), "Working rules".
+- **If your branch and `origin` have diverged by hundreds of commits, stop.** Your
+  copy is from before January 2027, when the history was replaced. Do not merge,
+  rebase or push from it. Save unfinished work as a patch and clone again.
+
 ## Quick Reference
 
 ```bash

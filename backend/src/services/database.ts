@@ -347,6 +347,45 @@ export function applyPragmas(db: Database, options: ApplyPragmaOptions = {}): Pr
   return { journalMode, synchronous, foreignKeys, busyTimeoutMs };
 }
 
+/**
+ * Migrations whose COMMENTS were reworded after they shipped, each with the
+ * checksum its file has NOW.
+ *
+ * In January 2027 every example in this repository was given one made-up cast
+ * (`CLAUDE.md`, working rules), and every commit a new name. Both stood in
+ * comments of migrations that had long been applied. Not one statement changed;
+ * `tests/unit/database.test.ts` holds the statements to what shipped. Without
+ * this list, every database that applied the earlier wording would refuse to
+ * open over a comment nobody executes — and Syl would be down.
+ *
+ * Two things keep this from being a hole in the rule it relaxes:
+ *
+ * - It names the file's checksum AFTER the rewording. Any later edit to the
+ *   same file has a different one and is refused like any other.
+ * - The ledger is left as it is. A deploy that gets rolled back runs the
+ *   EARLIER file against the same database, and has to find its checksum there.
+ *
+ * The earlier checksum is left out on purpose: nothing needs it, and it would
+ * publish a fingerprint of the earlier wording.
+ */
+export const REWORDED: ReadonlyMap<number, string> = new Map([
+  [21, "0c8325f26672ea063bf7085ba98d985107a9e385d1b01db6f3e78c98cf65190b"],
+  [22, "2de18fe4fd275768701869209c5e23a45d7dff6d37972fb41197cddbbc0ae701"],
+  [24, "991fc05ad36cc43c55abdd558fd39769cf6d595c3e290ad856f4be79bc4070bb"],
+  [28, "b36a17d96fc30d49d9243af16c605eea10ec3e476fb230b803f8bcc75c2edade"],
+  [29, "a9acf63b1846153a9281d6fdf503019765c1f993824dc1c63ac2015624f3fda4"],
+  [38, "1c3d7aba50d5b31d00dd0434886ed7c74e110b4d574ed6537e7201002e1eacb2"],
+]);
+
+/** Is the file on disk the one that was applied, or only its reworded self? */
+function isSameMigration(
+  migration: MigrationFile,
+  applied: AppliedMigration,
+  reworded: ReadonlyMap<number, string>,
+): boolean {
+  return migration.checksum === applied.checksum || reworded.get(migration.version) === migration.checksum;
+}
+
 /** Read the ledger. */
 function readLedger(db: Database): readonly AppliedMigration[] {
   const rows = db
@@ -377,8 +416,9 @@ function readLedger(db: Database): readonly AppliedMigration[] {
  * Each migration runs inside one transaction together with its ledger row, so
  * a failure leaves no half-applied schema and no row claiming otherwise.
  *
- * @param now  produces the `applied_at` stamp. RFC 3339 UTC, like every other
- *             instant Syl stores.
+ * @param now       produces the `applied_at` stamp. RFC 3339 UTC, like every
+ *                  other instant Syl stores.
+ * @param reworded  files allowed to differ from the ledger; see {@link REWORDED}.
  * @returns the migrations this call applied; empty if the schema was current.
  * @throws {MigrationError} on a checksum mismatch, an unknown applied version,
  * or a failing statement.
@@ -387,6 +427,7 @@ export function applyMigrations(
   db: Database,
   migrations: readonly MigrationFile[],
   now: () => string = () => new Date().toISOString(),
+  reworded: ReadonlyMap<number, string> = REWORDED,
 ): readonly AppliedMigration[] {
   db.exec(LEDGER_DDL);
 
@@ -401,7 +442,7 @@ export function applyMigrations(
           `That is a downgrade, and running the older code against the newer schema would corrupt it.`,
       );
     }
-    if (migration.checksum !== row.checksum) {
+    if (!isSameMigration(migration, row, reworded)) {
       throw new MigrationError(
         `Migration ${row.version} (${migration.filename}) has changed since it was applied: ` +
           `checksum ${row.checksum.slice(0, 12)} on disk, ${migration.checksum.slice(0, 12)} in the ledger. ` +

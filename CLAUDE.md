@@ -131,6 +131,19 @@ keeping them testable without spawning a process is worth the seam.
 
 ## Working rules
 
+- **This repository is PUBLIC. No real fact about the Commander's family goes
+  into it** — no names, birth dates, health, towns or money, and no line copied
+  out of his graph, his reminders or his chats. That holds for tests, fixtures,
+  comments, migrations, prompt examples, commit messages and branch names alike.
+  Take the SHAPE from the live graph, never the words.
+  Every example uses the same made-up cast: Ada (his wife), Mira and Theo (his
+  children), Edward C. Martin, "Uncle Ned" (his father), Nebraska and Minnesota,
+  and a canoe he is building. His own birth date in the tests is made up too.
+- **If `git pull` or `git push` says your branch and `origin` have diverged by
+  hundreds of commits, STOP.** The history on GitHub was replaced in January 2027
+  and your copy is from before. Do not merge, rebase or push from it: each of
+  them puts the old commits back on GitHub. Save unfinished work as a patch
+  (`git diff`), clone again, apply it there. `docs/RUNBOOK.md` §12 has the rest.
 - **Test first.** The project constitution (`constitution.md`) requires it, and
   the base layer is exactly where it pays.
 - **An acceptance test describes CORRECT behaviour, never current behaviour.**

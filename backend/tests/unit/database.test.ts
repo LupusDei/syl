@@ -15,6 +15,7 @@ import {
   openDatabase,
   parseMigrationFilename,
   readMigrations,
+  REWORDED,
 } from "../../src/services/database.js";
 import { DatabaseSync, type Database } from "../../src/services/sqlite.js";
 
@@ -315,6 +316,51 @@ describe("applyMigrations", () => {
     db.close();
   });
 
+  describe("when only the comments of a shipped migration were reworded", () => {
+    const BEFORE = "-- an earlier remark\ncreate table a (x int);";
+    const AFTER = "-- a better remark\ncreate table a (x int);";
+    const listed = new Map([[1, checksumOf(AFTER)]]);
+    const files = (sql: string): ReturnType<typeof readMigrations> =>
+      readMigrations(migrationsDir({ "0001_first.sql": sql }));
+
+    /** A database from before the rewording. */
+    function older(): Database {
+      const db = memoryDb();
+      applyMigrations(db, files(BEFORE), fixedClock);
+      return db;
+    }
+
+    it("should open a database that applied the old wording", () => {
+      const db = older();
+
+      expect(applyMigrations(db, files(AFTER), fixedClock, listed)).toEqual([]);
+      db.close();
+    });
+
+    it("should leave the ledger alone, so a build rolled back to the old wording still opens it", () => {
+      const db = older();
+      applyMigrations(db, files(AFTER), fixedClock, listed);
+
+      expect(applyMigrations(db, files(BEFORE), fixedClock)).toEqual([]);
+      db.close();
+    });
+
+    it("should refuse any other edit of the same file, as before", () => {
+      const db = older();
+      const edited = files(`${AFTER}\ncreate table b (x int);`);
+
+      expect(() => applyMigrations(db, edited, fixedClock, listed)).toThrow(/checksum/i);
+      db.close();
+    });
+
+    it("should refuse a reworded file that nobody listed", () => {
+      const db = older();
+
+      expect(() => applyMigrations(db, files(AFTER), fixedClock)).toThrow(/checksum/i);
+      db.close();
+    });
+  });
+
   it("should refuse to run against a database migrated further than the files go", () => {
     const db = memoryDb();
     const both = readMigrations(
@@ -411,6 +457,41 @@ describe("openDatabase", () => {
     mkdirSync(dir);
 
     expect(() => openDatabase({ path: IN_MEMORY, migrationsDir: dir })).toThrow(/no migrations/i);
+  });
+});
+
+describe("the reworded migrations that ship", () => {
+  /** What SQLite executes: the file without its comment lines. */
+  const statementsOf = (sql: string): string =>
+    sql
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("--"))
+      .join("\n");
+
+  /** Taken from the files as they shipped first. A statement that moved would show here. */
+  const SHIPPED_STATEMENTS: Readonly<Record<number, string>> = {
+    21: "0ac04d65a5ac8ef75cdd94403dd490eb946943039b68fa85b3a76c198df3ece2",
+    22: "d5176e9e2488667be5258d85e3b753a62222368d0451d839ad9468c64b58f48b",
+    24: "02477f3e5f891459e2bca0d74bfc0ccda351b8cffd8171073e6e9a050838c35d",
+    28: "d41c901b19734ea468803a9bcd5d05a9a6d36f66de0535cff6defaa10f5250e0",
+    29: "78b95e449c7d6fa09a53eaff6fea2236aceb289991a5715bd46d8be28b392929",
+    38: "1f596d056ea963104e9674cbf9ddd1bcc14e66aec5d6faacca4f7462658d97d3",
+  };
+
+  const shipped = new Map(readMigrations(MIGRATIONS_DIR).map((file) => [file.version, file]));
+
+  it("should list each file with the checksum it has now, so a later edit is refused again", () => {
+    for (const [version, checksum] of REWORDED) {
+      expect(shipped.get(version)?.checksum, `migration ${String(version)}`).toBe(checksum);
+    }
+  });
+
+  it("should not have changed a single statement", () => {
+    expect([...REWORDED.keys()]).toEqual(Object.keys(SHIPPED_STATEMENTS).map(Number));
+    for (const [version, before] of Object.entries(SHIPPED_STATEMENTS)) {
+      const now = checksumOf(statementsOf(shipped.get(Number(version))?.sql ?? ""));
+      expect(now, `migration ${version}`).toBe(before);
+    }
   });
 });
 

@@ -554,6 +554,10 @@ git fetch origin && git reset --hard origin/main
 
 The next run deploys as usual.
 
+This happened in January 2027. **Every other clone and worktree from before that
+should be deleted and cloned again.** Merging or pushing one of them puts the old
+commits back on GitHub.
+
 ### What it does NOT handle
 
 - **The database does not roll back.** Migrations run forward on the way up and
