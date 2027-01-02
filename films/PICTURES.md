@@ -82,7 +82,7 @@ Edit this picture: remove the small white unicorn from her shoulder completely, 
 
 ## A new look for somebody
 
-`edit`, `1:1`, one reference (the sheet of the old look), 1.5 credits. The poses stay the same, so the video model understands "before" and "after". A new mane:
+`edit`, `1:1`, one reference (the sheet of the old look), 1.5 credits. The poses stay the same, so the video model understands "before" and "after". All results: [Cutesy Cute](cast/cutesy-cute/README.md#dressed-up), [Cool Jacker](cast/cool-jacker/README.md#dressed-up). A new mane:
 
 ```text
 Edit this picture. It shows the same tiny white unicorn four times. In all four pictures change only this: her mane is now very long, thick and wavy, in shining turquoise and deep ocean blue, flowing down like rolling waves with small white foamy curls at the tips, and the tuft at the end of her tail matches it. Keep everything else exactly the same in every picture: her white body, her face and big blue eyes, her white spiral horn, her small leathery bat-like wings, her poses, the backgrounds, the light and the framing. No text, letters or numbers.

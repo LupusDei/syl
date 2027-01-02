@@ -11,6 +11,7 @@ from unittest import mock
 import context
 import complexity
 import keep
+import listen
 import new
 import picture
 import safe
@@ -220,6 +221,21 @@ class Safe(Folder):
         self.write("names.json", json.dumps([{"spoken": "Mee-ra", "heard": ["Mira"]}]))
         with mock.patch.object(tools, "PRIVATE", self.folder):
             self.assertEqual((safe.look_into(picture_), safe.look_into(named)), (["hidden notes"], ["a child's name"]))
+
+    def spoken_in(self, streams: str, names: str = json.dumps([{"spoken": "Mee-ra", "heard": ["Mira"]}])) -> tuple[list[str], int]:
+        """(what is private in a clip that says "Hello Mira!", how often it was listened to)"""
+        film = os.path.join(self.folder, "a.mp4")
+        with open(film, "wb") as file:
+            file.write(b"\0\0\0\x18ftyp \xff")
+        self.write("names.json", names)
+        with mock.patch.object(tools, "PRIVATE", self.folder), mock.patch.object(tools, "probe", return_value=streams), mock.patch.object(listen, "transcript", return_value="Hello Mira!") as heard:
+            return safe.look_into(film), heard.call_count
+
+    def test_clips_are_listened_to_because_syl_says_the_names_aloud(self):
+        self.assertEqual(self.spoken_in("video\naudio"), (["a child's name, said aloud"], 1))
+
+    def test_a_clip_without_sound_says_nothing(self):
+        self.assertEqual(self.spoken_in("video"), ([], 0))
 
     def test_without_the_real_names_nobody_pretends_to_have_looked_for_them(self):
         with mock.patch.object(tools, "PRIVATE", self.folder), mock.patch.object(safe, "published", return_value=[]), mock.patch("builtins.print") as said:

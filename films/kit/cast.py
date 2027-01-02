@@ -14,10 +14,20 @@ CAST = {
     "SOLO": ("cast/syl-alone.jpg", "Syl alone, with her hair, her gown and her cape shoulders", "syl"),
     # The spider on this hand is dressed up as colourful dough. Send CJ with it, and he comes out black and fuzzy as always.
     "HAND": ("cast/syl-hand.jpg", "Syl's open hand: this is exactly how her glowing starlight hand looks, how it is held, and how big the spider is on it", "syl spider"),
-    # her two friends
-    "UNI": ("cast/cutesy-cute.jpg", "Cutesy Cute, one tiny white unicorn with a short white mane and small leathery bat-like wings, from four sides; she glows softly", "unicorn"),
-    "CJ": ("cast/cool-jacker.jpg", "Cool Jacker, one tiny fuzzy black spider with two very large round white cartoon eyes and eight slim legs, in four poses", "spider"),
-    "SHADES": ("cast/cool-jacker-star-glasses.jpg", "the same spider with his star-shaped silver glasses, in four poses", "spider"),
+    # her two friends; moods, clips and everything else about them: cast/cutesy-cute and cast/cool-jacker
+    "UNI": ("cast/cutesy-cute/images/cutesy-cute.jpg", "Cutesy Cute, one tiny white unicorn with a short white mane and small leathery bat-like wings, from four sides; she glows softly", "unicorn"),
+    "CJ": ("cast/cool-jacker/images/cool-jacker.jpg", "Cool Jacker, one tiny fuzzy black spider with two very large round white cartoon eyes and eight slim legs, in four poses", "spider"),
+    "SHADES": ("cast/cool-jacker/images/cool-jacker-star-glasses.jpg", "the same spider with his star-shaped silver glasses, in four poses", "spider"),
+    # the same two dressed up, as in the film "Dress-up in the Stars". For a change in front of the camera send UNI or CJ as well
+    "PINK": ("cast/cutesy-cute/images/cutesy-cute-cotton-candy.jpg", "the same unicorn with her pink cotton candy mane", "unicorn"),
+    "OCEAN": ("cast/cutesy-cute/images/cutesy-cute-ocean.jpg", "the same unicorn with her long ocean-blue wavy mane", "unicorn"),
+    "RAINBOW": ("cast/cutesy-cute/images/cutesy-cute-rainbow.jpg", "the same unicorn with her rainbow mane and rainbow horn", "unicorn"),
+    "SUNSET": ("cast/cutesy-cute/images/cutesy-cute-sunset-wings.jpg", "the same unicorn with her rainbow mane, rainbow horn and sunset-coloured wings", "unicorn"),
+    "PURPLE": ("cast/cutesy-cute/images/cutesy-cute-purple-wings.jpg", "the same unicorn with her rainbow mane, rainbow horn and purple wings", "unicorn"),
+    "STEEL": ("cast/cool-jacker/images/cool-jacker-steel.jpg", "the same spider when he is made of steel", "spider"),
+    "BRICKS": ("cast/cool-jacker/images/cool-jacker-bricks.jpg", "the same spider when he is made of bricks", "spider"),
+    "DOUGH": ("cast/cool-jacker/images/cool-jacker-dough.jpg", "the same spider when he is made of colourful modelling dough", "spider"),
+    "CAR": ("cast/cool-jacker/images/cool-jacker-race-car.jpg", "the little silver race car that Cool Jacker wove out of spider-web threads", ""),
     # their dogs
     "COMET": ("cast/comet.jpg", "Comet, a big, fluffy golden dog with a midnight-blue collar and a small golden star on it; a little star of golden light shines at the tip of his feathery tail", "golden dog"),
     "BUTTON": ("cast/button.jpg", "Button, a small, round, very fluffy puppy, black, white and brown, with a pink collar", "puppy"),

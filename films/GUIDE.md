@@ -147,7 +147,7 @@ For the draft in `edit.py` guess the length of the off-screen lines: 0.4 seconds
 
 ## 4. New pictures
 
-Everybody and everything that is seen more than once needs a picture; so does an exact opening. Look into `cast/` and `kit/cast.py` first: often it is there.
+Everybody and everything that is seen more than once needs a picture; so does an exact opening. Look into `cast/` and `kit/cast.py` first: often it is there. Cutesy Cute and Cool Jacker have pages of their own, with their moods, costumes and clips, and with what goes wrong with them: [`cast/cutesy-cute`](cast/cutesy-cute/README.md), [`cast/cool-jacker`](cast/cool-jacker/README.md).
 
 Write the order into `ORDERS` in `scenes.py` ([`loyal-dogs/scenes.py`](loyal-dogs/scenes.py) has one), with the short names of the pictures it should look at in `references`. Then
 

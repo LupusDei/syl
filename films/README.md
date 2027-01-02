@@ -11,7 +11,7 @@ Small animated films in which Syl and her two friends tell a story to children w
 
 ## Where the films are
 
-Not in the files of this repository, because the repository is public and Syl says the names of real children aloud in every film. They lie in a **draft release** called *Syl films*. Only people who may write to this repository can see it, when they are signed in.
+Not in the files of this repository, because the repository is public and Syl says the names of real children aloud in every film. (The short clips on the pages of Cutesy Cute and Cool Jacker are here: nobody speaks in them.) They lie in a **draft release** called *Syl films*. Only people who may write to this repository can see it, when they are signed in.
 
 - In the browser: open [Releases](https://github.com/LupusDei/syl/releases) and look for *Syl films*, marked as a draft.
 - On a computer: `python3 films/kit/setup.py get films` puts them into `films/private/films` (`get syl-loyal-dogs.mp4` only one of them, `list` shows what there is).
@@ -41,6 +41,7 @@ The agent finds [`GUIDE.md`](GUIDE.md) by itself, fetches the names, the voice a
 |---|---|
 | [`GUIDE.md`](GUIDE.md) | how a film is made, step by step, with everything that was learned |
 | [`CAST.md`](CAST.md), [`cast/`](cast/) | who is who, what has been told so far, and the reference pictures |
+| [`cast/cutesy-cute/`](cast/cutesy-cute/README.md), [`cast/cool-jacker/`](cast/cool-jacker/README.md) | a page for each of Syl's two friends: looks, moods, costumes, clips |
 | [`PICTURES.md`](PICTURES.md) | prompts for new pictures that worked, word for word |
 | [`MUSIC.md`](MUSIC.md) | the music library |
 | [`kit/`](kit/) | the tools; every one says at its top what it does |

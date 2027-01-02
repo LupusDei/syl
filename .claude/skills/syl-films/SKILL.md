@@ -13,7 +13,7 @@ Six films were made this way. Everything that was learned is in `films/`, and a 
 
 Three things that must never happen:
 
-- The children's names, their voices or pictures, the films or the raw clips in git, in a commit message or in a file name. This repository is public. Write `{child1}` and `{child2}`.
+- The children's names, their voices or pictures, the films or the raw clips in git, in a commit message or in a file name. This repository is public. Write `{child1}` and `{child2}`. (The only clips in git are the short ones on the pages of Cutesy Cute and Cool Jacker: nobody speaks in them, and `films/kit/safe.py` listens to every one.)
 - The draft release `syl-films` published.
 - A film handed over without having looked at every second of it as pictures, or without saying that nobody has listened to it yet.
 

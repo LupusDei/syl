@@ -1,13 +1,16 @@
 """Is anything private in the files that git would publish? test.py runs this every time, too.
 
-python3 films/kit/safe.py        looks for the children's names, ids and addresses of the user's accounts, folders of this machine, hidden notes in pictures"""
+python3 films/kit/safe.py        looks for the children's names (in texts, in file names, and spoken in clips), ids and addresses of the user's accounts,
+                                 folders of this machine, hidden notes in pictures"""
 from __future__ import annotations
 
 import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
+import listen
 import tools
 
 PLACES = ("films", ".claude/skills/syl-films")
@@ -17,6 +20,7 @@ PRIVATE_THINGS = {
     "a mail address": r"[\w.+-]+@[\w-]+\.[a-z]{2,}\b",
     "a folder of this machine": r"/(?:Users|home)/[a-z]\w+",
 }
+WITH_A_VOICE = (".mp4", ".mov", ".m4v", ".webm", ".mp3", ".m4a", ".wav")
 HIDDEN_NOTES = (b"Exif\0", b"http://ns.adobe.com", b"c2pa", b"tEXt", b"iTXt")       # what cameras and generators write into pictures
 
 
@@ -39,6 +43,12 @@ def in_text(text: str) -> list[str]:
     return found + ["a child's name"] * any(re.search(rf"\b{re.escape(name)}\b", text) for name in names())
 
 
+def spoken(path: str) -> str:
+    """What is said in a clip or a recording. Syl says the children's names aloud in every film, so nothing with a voice goes into git before somebody has listened to it."""
+    voice = path.lower().endswith(WITH_A_VOICE) and "audio" in tools.probe(path, "stream=codec_type")
+    return listen.transcript(path) if voice and names() else ""
+
+
 def look_into(path: str) -> list[str]:
     """What is private in a file, or in its name."""
     with open(path, "rb") as file:
@@ -46,12 +56,14 @@ def look_into(path: str) -> list[str]:
     try:
         return in_text(os.path.basename(path) + "\n" + inside.decode())
     except UnicodeDecodeError:
-        return in_text(os.path.basename(path)) + ["hidden notes"] * any(note in inside for note in HIDDEN_NOTES)
+        aloud = ["a child's name, said aloud"] * bool(in_text(spoken(path)))
+        return in_text(os.path.basename(path)) + ["hidden notes"] * any(note in inside for note in HIDDEN_NOTES) + aloud
 
 
 def findings(files: list[str]) -> list[str]:
     """One line for every file with something private in it."""
-    found = {path: look_into(path) for path in files}
+    with ThreadPoolExecutor(4) as pool:
+        found = dict(zip(files, pool.map(look_into, files)))
     return [f"PRIVATE  {os.path.relpath(path)}: {', '.join(what)}" for path, what in found.items() if what]
 
 

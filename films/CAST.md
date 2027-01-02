@@ -19,11 +19,15 @@ Older pictures of Syl elsewhere in this repository show an earlier look. Do not 
 
 ## Cutesy Cute
 
-One tiny white unicorn with a short white mane, a small white horn, blue eyes and **small leathery bat-like wings** (say it every time, or she grows feathers). She glows softly. She stands on Syl's shoulder on the **right** side of the picture. Sweet, a little vain, easily offended, loves sparkle. "She". Pictures: `UNI`, and `CLOUDS` for her size beside the spider.
+One tiny white unicorn with a short white mane, a small white horn, blue eyes and **small leathery bat-like wings** (say it every time, or she grows feathers). She glows softly. She stands on Syl's shoulder on the **right** side of the picture. Sweet, a little vain, easily offended, loves sparkle. "She". Pictures: `UNI`, and `CLOUDS` for her size beside the spider; dressed up `PINK`, `OCEAN`, `RAINBOW`, `SUNSET`, `PURPLE`.
+
+**Her own page, with her moods, her costumes and nine clips: [`cast/cutesy-cute`](cast/cutesy-cute/README.md).**
 
 ## Cool Jacker
 
-One tiny, fuzzy, round black spider with two very large round white cartoon eyes, eight slim legs and a red hourglass on his belly. He sits on Syl's shoulder on the **left** side of the picture. He weaves incredible things out of web: a race car, sunglasses, a web of time. The coolest spider in the stars, and he knows it. "He". Pictures: `CJ`, and `SHADES` with his star-shaped silver glasses.
+One tiny, fuzzy, round black spider with two very large round white cartoon eyes, eight slim legs and a red hourglass on his belly. He sits on Syl's shoulder on the **left** side of the picture. He weaves incredible things out of web: a race car, sunglasses, a web of time. The coolest spider in the stars, and he knows it. "He". Pictures: `CJ`, and `SHADES` with his star-shaped silver glasses; made of something else `STEEL`, `BRICKS`, `DOUGH`; his race car `CAR`.
+
+**His own page, with his moods, his costumes and eight clips: [`cast/cool-jacker`](cast/cool-jacker/README.md).**
 
 Cutesy Cute and Cool Jacker are like sister and brother: they quarrel, and they love each other. They never speak. They squeak, whinny and act with their whole bodies.
 
