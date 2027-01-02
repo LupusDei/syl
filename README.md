@@ -52,6 +52,9 @@ The repo is an npm monorepo: `backend/` (the service), `frontend/` (web admin),
 `shared/` (the API contract), and `ios/` (SylKit + the app — Swift, not an npm
 workspace).
 
+[`films/`](films/README.md) is something else: the animated films in which she
+tells stories, with everything an agent needs to make the next one.
+
 The codec is deliberately I/O-free. The subtle bugs in this layer are wire-format
 bugs — chunk boundaries, errors disguised as replies — and keeping them testable
 without spawning a process is worth the seam.

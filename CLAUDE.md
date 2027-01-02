@@ -124,6 +124,8 @@ vitest.heavy.config.ts            the HEAVY pass — acceptance + integration, s
 scripts/run-tests.mjs             both passes, one command; there is no way to run one
 SOUL.md                           Syl's standing orders, appended to the system prompt
 docs/CONTEXT.md                   exploration record and decision log
+films/                            her animated films: guide, cast, tools (Python). Not part of the service.
+                                  Read films/GUIDE.md first. They spend Higgsfield credits, so only on request
 ```
 
 Keep the codec pure. The subtle bugs in this layer are wire-format bugs, and
