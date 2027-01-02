@@ -39,6 +39,10 @@ class Pages(unittest.TestCase):
             lying = found(f"cast/{os.path.basename(os.path.dirname(page))}/*/*")
             self.assertEqual(sorted(lying - links(page)), [])
 
+    def test_at_most_two_pictures_stand_side_by_side_because_three_are_too_small_on_a_phone(self):
+        for page in found("cast/*/README.md"):
+            self.assertEqual([row[:80] for row in text(page).splitlines() if row.startswith("|") and row.count("![") > 2], [])
+
     def test_every_link_in_every_page_leads_somewhere(self):
         for page in found("**/*.md"):
             if not page.startswith(PRIVATE):

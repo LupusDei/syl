@@ -34,26 +34,29 @@ Above: hello, at work, cool, angry. Below: shocked, sorry, peeking, and ruffled,
 
 He wraps himself up in thread, whirls around, and comes out made of something else (film 3). At the end he is always black and fuzzy again. The word under a picture is its short name for a new film (see [`kit/cast.py`](../../kit/cast.py)).
 
-| | | |
-|:--:|:--:|:--:|
-| ![](images/cool-jacker-star-glasses.jpg)<br>With the star glasses he spins for himself<br>`SHADES` | ![](images/cool-jacker-steel.jpg)<br>Steel<br>`STEEL` | ![](images/cool-jacker-bricks.jpg)<br>Bricks, and very heavy<br>`BRICKS` |
-| ![](images/cool-jacker-dough.jpg)<br>Modelling dough, and very soft<br>`DOUGH` | ![](images/cool-jacker-woven.jpg)<br>In a world of woven thread he is silver, too (film 4) | ![](images/cool-jacker-race-car.jpg)<br>The race car he wove (film 5)<br>`CAR` |
+| | |
+|:--:|:--:|
+| ![](images/cool-jacker-star-glasses.jpg)<br>With the star glasses he spins for himself<br>`SHADES` | ![](images/cool-jacker-steel.jpg)<br>Steel<br>`STEEL` |
+| ![](images/cool-jacker-bricks.jpg)<br>Bricks, and very heavy<br>`BRICKS` | ![](images/cool-jacker-dough.jpg)<br>Modelling dough, and very soft<br>`DOUGH` |
+| ![](images/cool-jacker-woven.jpg)<br>In a world of woven thread he is silver, too (film 4) | ![](images/cool-jacker-race-car.jpg)<br>The race car he wove (film 5)<br>`CAR` |
 
 ## With the others
 
-| | | |
-|:--:|:--:|:--:|
-| ![](../syl-with-both.jpg)<br>On Syl's shoulder, on the left<br>`DUO` | ![](../cloud-playground.jpg)<br>Beside Cutesy Cute, in the clouds<br>`CLOUDS` | ![](../spider-and-dachshund.jpg)<br>On his dog Noodle<br>`CN` |
+| | |
+|:--:|:--:|
+| ![](../syl-with-both.jpg)<br>On Syl's shoulder, on the left<br>`DUO` | ![](../syl-hand.jpg)<br>On Syl's hand, here made of dough<br>`HAND` |
+| ![](../cloud-playground.jpg)<br>Beside Cutesy Cute, in the clouds<br>`CLOUDS` | ![](../spider-and-dachshund.jpg)<br>On his dog Noodle<br>`CN` |
 
 ## Clips
 
 Small and silent, but they move. **A click leads to the clip itself,** in full size and with its sound (GitHub does not play it, it offers "View raw" to download it). "In pictures" shows five moments side by side, for everybody who cannot watch a film, like an agent. Nobody speaks in the clips.
 
-| | | |
-|:--:|:--:|:--:|
-| [![Silver threads turn into a car; Cutesy Cute drives off, and he stares after her](videos/cool-jacker-weaves-a-race-car.webp)](videos/cool-jacker-weaves-a-race-car.mp4)<br>**He weaves a race car.** The threads fly, the car is there, and his sister drives away with it.<br>9 seconds, film 5 · [in pictures](videos/cool-jacker-weaves-a-race-car.jpg) | [![From dough to black fuzz to star-shaped glasses](videos/cool-jacker-star-glasses.webp)](videos/cool-jacker-star-glasses.mp4)<br>**Star glasses.** Pop, he is himself again, and spins a pair of very cool glasses.<br>7 seconds, film 3 · [in pictures](videos/cool-jacker-star-glasses.jpg) | [![A spider of bricks turns into one of dough, and a finger squashes him](videos/cool-jacker-bricks-to-dough.webp)](videos/cool-jacker-bricks-to-dough.mp4)<br>**From bricks to dough.** Wrapped up, unwrapped, squashed flat, stretched long, and round again.<br>11 seconds, film 3 · [in pictures](videos/cool-jacker-bricks-to-dough.jpg) |
-| [![Noodle hangs in a big web, and Cool Jacker looks down at him](videos/cool-jacker-noodle-in-the-web.webp)](videos/cool-jacker-noodle-in-the-web.mp4)<br>**Noodle in the web.** His dog wanted to follow him, and hangs in the threads like in a hammock. Here one sees the red hourglass.<br>7 seconds, film 6 · [in pictures](videos/cool-jacker-noodle-in-the-web.jpg) | [![Cool Jacker rides past on the back of the dachshund](videos/cool-jacker-rides-noodle.webp)](videos/cool-jacker-rides-noodle.mp4)<br>**He rides on Noodle.** Like a cowboy, on a very, very long dog.<br>6 seconds, film 6 · [in pictures](videos/cool-jacker-rides-noodle.jpg) | [![He disappears, peeks out, and gets licked until his fuzz stands up](videos/cool-jacker-peekaboo.webp)](videos/cool-jacker-peekaboo.mp4)<br>**Gone for a minute.** He walks behind a cloud and comes back, and Noodle is as happy as after a year.<br>8 seconds, film 6 · [in pictures](videos/cool-jacker-peekaboo.jpg) |
-| [![Cutesy Cute chases Cool Jacker over the clouds](videos/cool-jacker-chase.webp)](videos/cool-jacker-chase.mp4)<br>**The chase.** His sister is right behind him.<br>5 seconds, film 5 · [in pictures](videos/cool-jacker-chase.jpg) | [![Both pull at the drum, bump their heads, and sit there sadly](videos/cool-jacker-tug-of-war.webp)](videos/cool-jacker-tug-of-war.mp4)<br>**The tug-of-war.** "Mine!" Then a bump, and both are sorry.<br>9 seconds, film 5 · [in pictures](videos/cool-jacker-tug-of-war.jpg) |  |
+| | |
+|:--:|:--:|
+| [![Silver threads turn into a car; Cutesy Cute drives off, and he stares after her](videos/cool-jacker-weaves-a-race-car.webp)](videos/cool-jacker-weaves-a-race-car.mp4)<br>**He weaves a race car.** The threads fly, the car is there, and his sister drives away with it.<br>9 seconds, film 5 · [in pictures](videos/cool-jacker-weaves-a-race-car.jpg) | [![From dough to black fuzz to star-shaped glasses](videos/cool-jacker-star-glasses.webp)](videos/cool-jacker-star-glasses.mp4)<br>**Star glasses.** Pop, he is himself again, and spins a pair of very cool glasses.<br>7 seconds, film 3 · [in pictures](videos/cool-jacker-star-glasses.jpg) |
+| [![A spider of bricks turns into one of dough, and a finger squashes him](videos/cool-jacker-bricks-to-dough.webp)](videos/cool-jacker-bricks-to-dough.mp4)<br>**From bricks to dough.** Wrapped up, unwrapped, squashed flat, stretched long, and round again.<br>11 seconds, film 3 · [in pictures](videos/cool-jacker-bricks-to-dough.jpg) | [![Noodle hangs in a big web, and Cool Jacker looks down at him](videos/cool-jacker-noodle-in-the-web.webp)](videos/cool-jacker-noodle-in-the-web.mp4)<br>**Noodle in the web.** His dog wanted to follow him, and hangs in the threads like in a hammock. Here one sees the red hourglass.<br>7 seconds, film 6 · [in pictures](videos/cool-jacker-noodle-in-the-web.jpg) |
+| [![Cool Jacker rides past on the back of the dachshund](videos/cool-jacker-rides-noodle.webp)](videos/cool-jacker-rides-noodle.mp4)<br>**He rides on Noodle.** Like a cowboy, on a very, very long dog.<br>6 seconds, film 6 · [in pictures](videos/cool-jacker-rides-noodle.jpg) | [![He disappears, peeks out, and gets licked until his fuzz stands up](videos/cool-jacker-peekaboo.webp)](videos/cool-jacker-peekaboo.mp4)<br>**Gone for a minute.** He walks behind a cloud and comes back, and Noodle is as happy as after a year.<br>8 seconds, film 6 · [in pictures](videos/cool-jacker-peekaboo.jpg) |
+| [![Cutesy Cute chases Cool Jacker over the clouds](videos/cool-jacker-chase.webp)](videos/cool-jacker-chase.mp4)<br>**The chase.** His sister is right behind him.<br>5 seconds, film 5 · [in pictures](videos/cool-jacker-chase.jpg) | [![Both pull at the drum, bump their heads, and sit there sadly](videos/cool-jacker-tug-of-war.webp)](videos/cool-jacker-tug-of-war.mp4)<br>**The tug-of-war.** "Mine!" Then a bump, and both are sorry.<br>9 seconds, film 5 · [in pictures](videos/cool-jacker-tug-of-war.jpg) |
 
 Two more with both of them, the hug and the flying car, are on [Cutesy Cute's page](../cutesy-cute/README.md#clips).
 
