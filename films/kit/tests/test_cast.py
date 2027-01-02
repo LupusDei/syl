@@ -47,9 +47,10 @@ class Pages(unittest.TestCase):
 
 
 class Clips(unittest.TestCase):
-    def test_every_clip_has_a_strip_of_pictures_because_an_agent_cannot_watch_it(self):
+    def test_every_clip_has_a_moving_preview_for_people_and_a_strip_of_pictures_for_agents(self):
         for clip in found("cast/*/videos/*.mp4"):
-            self.assertTrue(os.path.exists(clip[:-3] + "jpg"), clip)
+            for ending in ("webp", "jpg"):
+                self.assertTrue(os.path.exists(clip[:-3] + ending), clip[:-3] + ending)
 
     def test_clips_stay_small_because_git_keeps_them_for_ever(self):
         self.assertEqual([clip for clip in found("cast/**/*.mp4") if os.path.getsize(clip) > 2e6], [])
